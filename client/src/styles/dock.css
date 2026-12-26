@@ -187,6 +187,7 @@
 /* A phone on its side has no height to spare. */
 @media (max-height: 480px) and (min-width: 641px) {
   .action-dock { height: 54px; padding: 5px 7px; }
+  .pay-tray { height: calc(var(--card-h) + 44px); }
   .dock-me { width: 44px; }
   .turn-of { width: 40px; }
   .action-bar .btn.end-turn { height: 38px; line-height: 38px; }

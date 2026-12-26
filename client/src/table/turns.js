@@ -2,9 +2,9 @@
 // the table says so once. Nothing here can be tapped or waited on.
 import { layer, later, reducedMotion } from './flight.js';
 import { curve, move, ring } from './effects.js';
-import { seatColor } from './Table3D.jsx';
+import { seatColor } from './seatColor.js';
 
-const plate = (view, pid) => document.querySelector(pid === view.you ? '.dock-me' : `.fs-plate[data-pid="${pid}"]`);
+const plate = (view, pid) => document.querySelector(pid === view.you ? '.dock-me' : `.seat-plate[data-pid="${pid}"] .plate-face`);
 const centre = (el) => { const r = el?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.min(r.width, 60) } : null; };
 
 function token(from, to, hex, delay) {
@@ -19,7 +19,7 @@ function token(from, to, hex, delay) {
 }
 
 function banner(delay) {
-  const box = document.querySelector('.scene3d')?.getBoundingClientRect();
+  const box = document.querySelector('.table-scene')?.getBoundingClientRect();
   if (!box) return;
   const el = document.createElement('div');
   el.className = 'turn-banner';

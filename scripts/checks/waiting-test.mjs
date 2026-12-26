@@ -87,7 +87,7 @@ async function decks() {
   check('without it you are let in with another deck', await store(guest, (s) => s.packId) === 'lantern-row');
   missing = false;
   await bad.click('button:not([disabled]):has-text("Start Game")');
-  await guest.waitForSelector('.scene3d');
+  await guest.waitForSelector('.table-scene');
   await guest.waitForFunction(() => window.__mdStore.getState().packId === 'ocean', null, { timeout: 8000 });
   check('and it takes its place when it does arrive', true);
 }
@@ -114,7 +114,7 @@ async function line() {
   await ben.fill('#code-input', await store(ann, (s) => s.lobby.roomId));
   await ben.click('.join-row button');
   await ann.click('button:not([disabled]):has-text("Start Game")');
-  await ann.waitForSelector('.scene3d');
+  await ann.waitForSelector('.table-scene');
   await sleep(3200);
 
   lag = 3600;
@@ -157,7 +157,7 @@ async function line() {
   await ann.waitForSelector('.busy-pill:has-text("back to your game")', { timeout: 6000 });
   await sleep(500);
   await shot(ann, 'rejoin');
-  await ann.waitForSelector('.scene3d', { timeout: 8000 });
+  await ann.waitForSelector('.table-scene', { timeout: 8000 });
   check('a reload says it is taking you back', await ann.locator('.busy-pill').count() === 0);
 }
 

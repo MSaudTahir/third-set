@@ -43,8 +43,11 @@ export const useAppStore = create((set, get) => ({
   connectedMap: {},
   awaySince: {},        // pid -> when we saw them drop out, for as long as they are gone
   gameNo: 0,            // goes up when a new game starts, so the table is set afresh
+  moves: {},            // pid -> what they did on their last turn, see game/lastTurn.js
   icons: {},            // pid -> picture, during a game
   hostId: null,
+  bots: [],             // who at this table is the computer
+  practice: false,      // playing in the page itself, with nobody but the computer
 
   packId: activatePack(DEFAULT_PACK), // the names themselves are in packs/active.js
   // A deck's drawings load the first time it is used. If they can't, the default deck stands in:
@@ -81,12 +84,9 @@ export const useAppStore = create((set, get) => ({
   updateProfile: (fn) => set((s) => { const profile = fn(s.profile); writeProfile(profile); return { profile }; }),
 
   tableTheme: readPref('md-table', 'classic'),
-  // Cards lie flat on the table for everyone now. The key is deliberately not 'md-seats': that one
-  // holds the old per-browser choice, and reading it would keep showing floating cards to anyone
-  // who had picked that before it became the default.
-  seatStyle: readPref('md-seats2', 'flat'), // 'flat' lying on the felt, or 'float' above it
-  tableShape: readPref('md-shape', 'auto'),  // 'auto' | 'wide' | 'round'
-  camera: readPref('md-camera', 'iso'),      // 'iso' keeps far cards the same size as near ones
+  // Who you last practised against.
+  rival: { count: Number(readPref('md-rivals', '1')), level: readPref('md-level', 'easy') },
+  setRival: (r) => set((s) => { const rival = { ...s.rival, ...r }; writePref('md-rivals', rival.count); writePref('md-level', rival.level); return { rival }; }),
   helpOpen: false,
   menuOpen: false,
 
@@ -108,9 +108,6 @@ export const useAppStore = create((set, get) => ({
   setIdentity: (pid, roomId) => set({ myPid: pid, myRoomId: roomId }),
 
   setTableTheme: (t) => { writePref('md-table', t); set({ tableTheme: t }); },
-  setSeatStyle: (v) => { writePref('md-seats2', v); set({ seatStyle: v }); },
-  setTableShape: (v) => { writePref('md-shape', v); set({ tableShape: v }); },
-  setCamera: (v) => { writePref('md-camera', v); set({ camera: v }); },
   showHelp: (open) => set({ helpOpen: open, menuOpen: false }),
   toggleMenu: (open) => set((s) => ({ menuOpen: open === undefined ? !s.menuOpen : open })),
 
@@ -130,6 +127,7 @@ export const useAppStore = create((set, get) => ({
     awaySince: Object.fromEntries(Object.entries(payload.connected || {}).filter(([, here]) => !here).map(([pid]) => [pid, s.awaySince[pid] || Date.now()])),
     gameNo: s.gameNo + (s.view && (payload.view.turnNo < s.view.turnNo || (s.view.phase === 'over' && payload.view.phase === 'playing')) ? 1 : 0),
     icons: payload.icons || {},
+    bots: payload.bots || [],
     hostId: payload.hostId,
     myRoomId: payload.roomId || get().myRoomId,
   })),

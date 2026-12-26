@@ -6,7 +6,7 @@ name for the game. The Cloudflare worker still carries the old name, `lantern-ro
 Read `docs/DESIGN.md` before doing anything non-trivial. §1-§9 are the original design (deck table,
 state shape, message protocol, Not Tonight parity loop, rule edge cases) and are still accurate.
 §10-§16 are addenda: §10 covers the multi-room home/lobby protocol, §11 covers the React
-client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup, §25 the sixteen decks, boards, boxes, 3D viewer and moments, §26 home, players' pictures, dropping and Safari touch, §27 turning cards, the colour picker, move effects, sounds and the cut-paper look, §28 remembering a browser, §29 leaving a game, rematches, payment and movement. Later addenda supersede earlier sections where they
+client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup, §25 the sixteen decks, boards, boxes, 3D viewer and moments, §26 home, players' pictures, dropping and Safari touch, §27 turning cards, the colour picker, move effects, sounds and the cut-paper look, §28 remembering a browser, §29 leaving a game, rematches, payment and movement, §30 the table of mats and computer players. Later addenda supersede earlier sections where they
 disagree.
 
 ## Stack
@@ -70,36 +70,33 @@ one-page POSIX shell helpers: `scripts/run.sh` (run a file with the caller's run
   picks up a rebuild without restarting anything.
 - Run `bun test` after any change to `server/game.js` or `shared/cards.js`.
 - There is no browser in this environment during development sessions — verify UI changes with the
-  scripted browser checks in `scripts/checks/` (`checks/render-test.mjs`, `checks/plates-test.mjs`,
-  `checks/turn-test.mjs`, `checks/layout-test.mjs`, `screenshot.mjs`), which use `playwright-core`
+  scripted browser checks in `scripts/checks/` (`checks/render-test.mjs`, `checks/table-test.mjs`,
+  `checks/turn-test.mjs`, `screenshot.mjs`), which use `playwright-core`
   plus system Chrome. The `scripts/manual-ws-*.mjs` scripts exercise the server protocol directly
   and don't need a browser. All of them run under `bun <script>`.
 
-## Table geometry (since round 17)
+## The table (§30)
 
-- `Table3D.jsx` has no fixed table size. `geometry(shape, players, seatWidth)` builds the plane from
-  the widest seat zone, so the felt grows with the game and a 2-player table stays small (and its
-  cards large). Scale comes from the *projected* height (`PH * cos(tilt)`), not a constant.
-- Cards are the same size for every player. Never reintroduce a per-seat scale: opponents in the
-  floating style are sized by the CSS variable `--fc`, which Table3D sets to the on-screen width of
-  a card lying on the felt.
+- `client/src/table/layout.js` is the whole layout as plain numbers: a mat for each player, a place for the piles, and the
+  largest card size at which everything fits. `Table.jsx` draws it, `Seat.jsx` one mat, `Surface.jsx` the wood and floor.
+  Change the layout there, never with CSS offsets, and run `test/layout.test.js` and `scripts/checks/table-test.mjs`.
+- Cards are the same size for every player and always upright. Never reintroduce a per-seat scale, or a tilted or
+  round table. `--px` is how many table units one screen pixel takes (a bare number: `calc(12px * var(--px))`).
 - Flight clones are always built at the true 5:7 card ratio (`flight.js`), never at the measured
-  rectangle of a card lying on the tilted table.
+  rectangle of a card.
 - `CardFace` takes an optional `color`: the colour a wild property is currently played as. Pass the
   stack's colour wherever a card sits on a table so wilds read upright.
-- `window.__mdStore` / `window.__mdCardById` exist for the scripted browser tests in `scripts/`.
-- There is no 2D view any more. The 3D table is the only game screen; do not add a fallback
-  renderer. Cards lie flat on the table by default (`seatStyle: 'flat'`, stored under `md-seats2`;
-  the older `md-seats` key is ignored on purpose so a browser that once chose floating still opens
-  flat).
+- `window.__mdStore` / `window.__mdCardById` / `window.__mdSend` exist for the scripted browser tests in `scripts/`.
+- Computer players: `server/brain.js` picks moves (`decide(view, level)`) from the same view a person gets; the hub
+  seats and paces them. A practice game runs that hub inside the page (`client/src/net/practice.js`), so it needs no
+  network and must never import anything only a server has. Check with `scripts/checks/practice-test.mjs`.
 - The game screen is table → hand → action bar (bottom). There is no header bar and no game log: the sort and
   settings buttons live in the action bar, whose height is fixed and whose buttons have fixed
   widths so nothing shifts when a label changes.
 - `client/src/cards/Collection.jsx` is the home screen's deck browser and favourites picker. `scripts/checks/cardcase-test.mjs`
   screenshots it — use it to review card art after touching `CardFace.jsx`.
 - Stacking: the control strip is z-index 250, the settings menu 300, flights
-  650, modals 700. Table-plane elements that must sit above the piles use `translateZ`, not
-  z-index, because the plane is a `preserve-3d` context.
+  650, modals 700. The table is flat, so plain z-index works on it.
 - After touching `CardFace.jsx`, run `bun scripts/checks/cardart-test.mjs`: it measures every text
   box on every card and fails loudly on overflow, overlap, or text hidden behind a shape.
 - The engine refuses every illegal move (74 throws in `server/game.js`); `test/illegal.test.js`

@@ -2,7 +2,7 @@
 // leaving, coming back to a finished game, and going again. Three real players, on a computer and a phone.
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { decide } from '../lib/brain.mjs';
+import { decide } from '../../server/brain.js';
 import { enter } from '../lib/enter.mjs';
 
 const URL = process.env.MD_URL || 'http://localhost:3400';

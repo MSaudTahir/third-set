@@ -47,7 +47,7 @@ async function dressed() {
   const code = await me.evaluate(() => window.__mdStore.getState().lobby.roomId);
   for (const n of ['Ben', 'Cat']) { const p = await open(n); await p.fill('#code-input', code); await p.click('.join-row button'); }
   await me.click('button:not([disabled]):has-text("Start Game")');
-  await me.waitForSelector('.scene3d');
+  await me.waitForSelector('.table-scene');
   await me.waitForTimeout(3000);
   await me.evaluate(() => { window.__sent = []; const real = WebSocket.prototype.send; WebSocket.prototype.send = function send(t) { if (t === 'ping') real.call(this, t); /* or the line looks dead */ else if (!t.includes('"reconnect"')) window.__sent.push(JSON.parse(t)); }; });
 
@@ -74,7 +74,7 @@ async function dressed() {
   const sent = () => me.evaluate(() => window.__sent.at(-1) || null);
   const kind = () => me.evaluate(() => window.__mdStore.getState().targeting?.kind || null);
   const mySet = (color) => centre(me.locator(`.seat-zone.mine .felt-stack[data-color="${color}"]`));
-  const plate = (pid) => centre(me.locator(`.fs-plate[data-pid="${pid}"]`));
+  const plate = (pid) => centre(me.locator(`.seat-plate[data-pid="${pid}"]`));
   const same = (m, want) => !!m && Object.entries(want).every(([k, v]) => m[k] === v);
   const expect = async (name, want) => { const m = await sent(); check(name, same(m, want), JSON.stringify({ sent: m, asking: await kind() })); };
 
@@ -263,7 +263,7 @@ async function real() {
   const bot = spawn(process.execPath, ['scripts/bot.mjs', code, '1'], { env: { ...process.env, BOT_PACE: '60', MD_WS: URL.replace('http', 'ws') + '/ws' }, stdio: 'ignore' });
   try {
     await me.click('button:not([disabled]):has-text("Start Game")');
-    await me.waitForSelector('.scene3d');
+    await me.waitForSelector('.table-scene');
     await me.waitForTimeout(2600);
     const seen = new Set();
     const state = () => me.evaluate(() => {
@@ -288,7 +288,7 @@ async function real() {
       if (s.t === 'propColor') { await tap('.chip-btn'); continue; }
       if (s.t === 'rentConfirm') { await tap('.action-bar >> text=Charge rent'); continue; }
       if (s.t === 'blocked' || s.t === 'bankConfirm') { await tap('.action-bar >> text=/^Bank/'); continue; }
-      if (s.t) { if (!(await tap('.felt-stack.targetable .c3, .c3.targetable, .fs-plate.targetable'))) await tap('.action-bar >> text=Cancel'); continue; }
+      if (s.t) { if (!(await tap('.felt-stack.targetable .c3, .c3.targetable, .seat-plate.targetable'))) await tap('.action-bar >> text=Cancel'); continue; }
       if (s.pending && await tap('.action-bar >> text=/^(Allow it|Back down)/')) continue;
       if (!s.my || s.pending) { await me.waitForTimeout(150); continue; }
       if (s.turnNo !== turns) { turns = s.turnNo; tried = 0; }

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Spinner from '../../ui/Spinner.jsx';
 import { MAX_PLAYERS } from '@shared/cards.js';
 import { useAppStore, waitingOn } from '../../store/useAppStore.js';
-import { send } from '../../net/connection.js';
+import { practise, send } from '../../net/connection.js';
 import PackPicker from '../../packs/PackPicker.jsx';
 import Avatar from '../../ui/Avatar.jsx';
 import Icon from '../../ui/Icon.jsx';
@@ -23,11 +23,14 @@ export default function PlayTab({ startCode, asMe, online, onCards }) {
   const hosting = asked?.type === 'hostGame';
   const joining = asked?.type === 'joinRoom' && asked.roomId;
   const [code, setCode] = useState(startCode);
-  const [isPublic, setIsPublic] = useState(true);
+  const [kind, setKind] = useState('open'); // who you play with: 'open', 'code' or 'computer'
+  const rival = useAppStore((s) => s.rival);
+  const setRival = useAppStore((s) => s.setRival);
   const codeBox = useRef(null);
 
   const me = () => { const { name, icon } = useAppStore.getState(); return { name, icon }; };
-  const host = () => asMe(() => send({ type: 'hostGame', ...me(), isPublic, pack: packId }));
+  const host = () => asMe(() => send({ type: 'hostGame', ...me(), isPublic: kind === 'open', pack: packId }));
+  const alone = () => asMe(() => practise({ ...me(), ...rival, pack: packId }));
   const joinRoom = (roomId) => asMe(() => send({ type: 'joinRoom', roomId, ...me() }));
   function joinByCode() {
     if (code.trim().length < 4) { codeBox.current.focus(); return; }
@@ -48,10 +51,22 @@ export default function PlayTab({ startCode, asMe, online, onCards }) {
           <h2>Start a game</h2>
           <PackPicker value={packId} onPick={choosePack} />
           <div className="seg vis-seg">
-            <button className={isPublic ? 'on' : ''} aria-pressed={isPublic} onClick={() => setIsPublic(true)}><Icon name="globe" size={15} /> Anyone can join</button>
-            <button className={!isPublic ? 'on' : ''} aria-pressed={!isPublic} onClick={() => setIsPublic(false)}><Icon name="lock" size={15} /> Code only</button>
+            {[['open', 'globe', 'Anyone'], ['code', 'lock', 'Code only'], ['computer', 'computer', 'Computer']].map(([id, icon, label]) => (
+              <button key={id} className={kind === id ? 'on' : ''} aria-pressed={kind === id} onClick={() => setKind(id)}><Icon name={icon} size={15} /> {label}</button>
+            ))}
           </div>
-          <button className="btn block big" onClick={host} disabled={!connected || !!asked}>{hosting && <Spinner />} {connected ? 'Host a game' : online ? 'Connecting…' : 'You are offline'}</button>
+          {kind === 'computer' && (
+            <div className="rival-row">
+              <div className="seg tiny" role="group" aria-label="Computer players">
+                {[1, 2, 3, 4].map((n) => <button key={n} className={rival.count === n ? 'on' : ''} aria-pressed={rival.count === n} aria-label={`${n} computer player${n > 1 ? 's' : ''}`} onClick={() => setRival({ count: n })}>{n}</button>)}
+              </div>
+              <span>{rival.count > 1 ? 'opponents' : 'opponent'}</span>
+              <div className="seg tiny" role="group" aria-label="How well they play">
+                {[['easy', 'Easy'], ['hard', 'Hard']].map(([id, label]) => <button key={id} className={rival.level === id ? 'on' : ''} aria-pressed={rival.level === id} onClick={() => setRival({ level: id })}>{label}</button>)}
+              </div>
+            </div>
+          )}
+          {kind === 'computer' ? <button className="btn block big" onClick={alone}>Play the computer</button> : <button className="btn block big" onClick={host} disabled={!connected || !!asked}>{hosting && <Spinner />} {connected ? 'Host a game' : online ? 'Connecting…' : 'You are offline'}</button>}
         </section>
 
         <section className="glass home-panel">

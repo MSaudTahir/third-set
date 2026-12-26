@@ -70,7 +70,7 @@ await guest.click('.join-row button');
 await guest.waitForSelector('.lobby-screen .avatar');
 await host.screenshot({ path: `${OUT}/home-lobby.png` });
 await host.click('text=Start Game');
-await guest.waitForSelector('.fs-plate .avatar');
+await guest.waitForSelector('.seat-plate .avatar');
 await host.waitForSelector('.hand-slot');
 await host.waitForTimeout(3500);
 check('the table shows the picture you chose', await guest.evaluate(() => Object.values(window.__mdStore.getState().icons).includes('owl')));

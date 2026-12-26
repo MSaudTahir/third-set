@@ -74,6 +74,7 @@ export default function WinOverlay() {
   const view = useAppStore((s) => s.view);
   const winner = view?.players.find((p) => p.id === view.winner);
   const connected = useAppStore((s) => s.connected);
+  const practice = useAppStore((s) => s.practice);
   const again = useWaiting('rematch', 'restart');
   const canvasRef = useConfetti(!!winInfo);
 
@@ -98,12 +99,12 @@ export default function WinOverlay() {
             {winInfo.name} wins!
           </motion.h1>
           {winner && <div className="win-sets">{doneSets(winner).map((s, i) => <span key={i} style={{ background: COLORS[s.color].hex, color: inkOn(COLORS[s.color].hex) }}>{COLORS[s.color].name}</span>)}</div>}
-          {here > 1 && <FaceRow />}
+          {here > 1 && !practice && <FaceRow />}
           <div className="win-next">
             {myPid === hostId && here > 1 && <button className="btn big" disabled={!connected || again} onClick={() => send({ type: 'rematch' })}>{again && <Spinner />} Play again</button>}
-            {myPid === hostId && <button className={here > 1 ? 'btn ghost' : 'btn big'} disabled={!connected || again} onClick={() => send({ type: 'restart' })}>Back to the waiting room</button>}
+            {myPid === hostId && !practice && <button className={here > 1 ? 'btn ghost' : 'btn big'} disabled={!connected || again} onClick={() => send({ type: 'restart' })}>Back to the waiting room</button>}
             {myPid !== hostId && <span className="hint">Waiting for the host to start another game…</span>}
-            <button className="btn ghost" onClick={leaveRoom}>Leave</button>
+            <button className="btn ghost" onClick={leaveRoom}>{practice ? 'Home' : 'Leave'}</button>
           </div>
         </motion.div>
       )}

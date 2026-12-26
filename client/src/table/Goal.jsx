@@ -16,7 +16,7 @@ export default function Goal({ player, rules }) {
     <span className={`goal${left === 1 ? ' close' : ''}`} role="img" aria-label={say} title={say}>
       {Array.from({ length: setsToWin }, (_, i) => (
         <i key={i} className={done[i] ? 'on' : ''} style={done[i] && { background: COLORS[done[i].color].hex }}>
-          {done[i] && <Icon name="check" size={9} strokeWidth={5} />}
+          {done[i] && <Icon name="check" size="0.65em" strokeWidth={5} />}
         </i>
       ))}
     </span>

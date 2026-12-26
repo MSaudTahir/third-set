@@ -1,133 +1,99 @@
-/* The table itself: felt, seats, cards lying on it, name plates. */
+/* The table: surface, mats, cards lying on them, name plates. Sizes inside .table-plane are table
+   units; --px is one screen pixel, for what must stay readable however small the cards are. */
 
-.game-screen.mode-3d { gap: 6px; padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left)); }
+.game-screen { gap: 6px; padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left)); }
 .table-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
-.scene3d {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  perspective: 1250px;
-  perspective-origin: 50% 30%;
-  border-radius: var(--radius-lg);
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
+.table-scene {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  border-radius: 24px; touch-action: none; -webkit-user-select: none; user-select: none;
 }
-.scene3d.portrait { perspective: 1500px; perspective-origin: 50% 24%; }
-.plane3d {
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  transform-style: preserve-3d;
-  -webkit-transform-style: preserve-3d;
-  transform-origin: 50% 50%;
-}
-.scene3d.portrait .plane3d { top: 50%; }
-.felt-svg { position: absolute; left: 0; top: 0; }
-/* ---- cards lying on the felt ---- */
-.c3, .c3-back {
-  position: absolute;
-  width: 116px;
-  height: 163px;
-  border-radius: 6px;
-  /* Flat, not preserve-3d: nested 3D contexts make iOS Safari cull cards near the near edge. */
-  transform-style: flat;
-  -webkit-transform-style: flat;
-}
-.c3 {
-  overflow: hidden;
-  background: #faf7ee;
-  box-shadow: 0 1px 0 rgba(255,255,255,0.55), 0 4px 7px rgba(0,0,0,0.5), 0 0 0 0.7px rgba(0,0,0,0.4);
-}
-.c3.card { width: 116px; height: 163px; border-radius: 6px; }
-.c3-back {
-  background: var(--card-back);
-  box-shadow: 0 3px 5px rgba(0,0,0,0.5);
-}
-.center-piles { position: absolute; transform-style: preserve-3d; }
-.pile { position: absolute; width: 116px; height: 163px; transform-style: preserve-3d; }
-.discard-slot { position: absolute; inset: 0; border-radius: 5px; border: 2px dashed rgba(255,255,255,0.18); }
+.table-plane { position: absolute; transform-origin: 50% 50%; }
+.table-plane.gliding { transition: transform 0.42s var(--ease-out); }
+.surface { position: absolute; left: 0; top: 0; }
+
+/* ---- cards ---- */
+.c3, .c3-back { position: absolute; width: 116px; height: 163px; border-radius: 6px; }
+.c3 { overflow: hidden; background: #faf7ee; box-shadow: 0 1px 0 rgba(255,255,255,0.55), 0 4px 6px rgba(0,0,0,0.42), 0 0 0 0.7px rgba(0,0,0,0.4); }
+.c3-back { background: var(--card-back); box-shadow: 0 0 0 0.8px rgba(0,0,0,0.6); }
+.c3-back:first-child { box-shadow: 0 5px 8px rgba(0,0,0,0.5), 0 0 0 0.8px rgba(0,0,0,0.6); }
+.center-piles { position: absolute; }
+.pile { position: absolute; width: 116px; height: 163px; }
 .pile-tag {
-  position: absolute; left: 50%; top: 50%;
-  translate: -50% -50%;
-  font-size: 17px; font-weight: 900; color: var(--gold-2);
-  background: rgba(0,0,0,0.6); border-radius: var(--radius-pill); padding: 3px 11px;
-  pointer-events: none;
+  position: absolute; left: 0; right: 0; top: calc(50% - 0.8em); margin: 0 auto; width: max-content; padding: 0.1em 0.6em;
+  font-size: max(20px, calc(13px * var(--px))); line-height: 1.4; font-weight: 900; color: var(--gold-2);
+  background: var(--line); border-radius: var(--radius-pill); pointer-events: none;
 }
-/* ---- my own zone on the felt ---- */
-.props-zone, .bank-zone {
-  position: absolute;
-  top: 0;
-  height: 163px;
-  border-radius: var(--radius-sm);
-  transform-style: preserve-3d;
+
+/* ---- a player's mat ---- */
+.seat-zone {
+  position: absolute; border-radius: calc(12px * var(--px));
+  background: color-mix(in srgb, var(--felt-c) 58%, transparent);
+  box-shadow: inset 0 0 0 calc(2px * var(--px)) color-mix(in srgb, var(--felt-c), #000 45%), inset 0 calc(5px * var(--px)) 0 rgba(0,0,0,0.16);
+  transition: background 0.3s;
 }
-.props-zone { left: 0; }
-.bank-zone { width: 168px; }
-.bank-zone.drop-hot, .felt-stack.drop-hot, .fs-stack.drop-hot, .seat-zone.drop-hot, .c3.drop-hot, .fs-card.drop-hot, .fs-plate.drop-hot {
-  outline: 3px dashed var(--gold-2);
-  outline-offset: 6px;
-  border-radius: var(--radius-sm);
+.seat-zone.mine { background: color-mix(in srgb, var(--felt-c) 42%, transparent); }
+/* The edge that says whose turn it is. */
+.seat-zone::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  box-shadow: inset 0 0 0 calc(3px * var(--px)) var(--seat);
 }
-.bank-zone.drop-hot, .felt-stack.drop-hot { background: rgba(247,200,40,0.3); animation: none; }
-.felt-stack { position: absolute; top: 0; width: 116px; transform-style: preserve-3d; cursor: pointer; }
-/* A pool of the set's own colour under the stack, so a glance at the felt reads as colour. */
-.felt-stack::before, .fs-stack::before {
-  content: '';
-  position: absolute;
-  left: -7px; top: -7px; right: -7px;
-  height: calc(var(--sh, 163px) + 14px);
-  border-radius: var(--radius-md);
-  background: var(--sc, transparent);
-  opacity: 0.6;
-  pointer-events: none;
+.seat-zone.turn::after { opacity: 1; }
+.seat-zone.away > :not(.seat-plate) { opacity: 0.55; }
+
+.seat-plate {
+  position: absolute; left: 0; top: 0; width: 100%; height: var(--head); margin: 0; border: 0; cursor: pointer;
+  display: flex; align-items: center; gap: 0.45em; padding: 0 0.6em 0 0.35em; white-space: nowrap;
+  font: inherit; font-size: calc(14px * var(--px)); line-height: 1; color: var(--ink); text-align: left;
+  background: color-mix(in srgb, var(--felt-c), #000 30%);
+  border-radius: calc(12px * var(--px)) calc(12px * var(--px)) 0 0;
+  box-shadow: inset 0 calc(-3px * var(--px)) 0 var(--seat);
 }
-.fs-stack::before { height: calc(100% + 14px); opacity: 0.5; }
-.empty-slot {
-  position: absolute; left: 0; top: 0;
-  width: 250px; height: 163px;
-  border: 2px dashed rgba(255,255,255,0.22);
-  border-radius: var(--radius-sm);
-  display: flex; align-items: center; justify-content: center;
-  color: rgba(255,255,255,0.5); font-size: 15px; text-align: center; padding: 8px;
+.seat-plate strong { font-size: 1.05em; overflow: hidden; text-overflow: ellipsis; min-width: 0; line-height: 1.3; }
+.seat-plate .plate-face { width: 1.8em; height: 1.8em; flex: none; }
+.seat-plate .goal { margin-left: auto; }
+.plate-hand { display: inline-flex; align-items: center; gap: 0.2em; color: var(--ink-dim); font-weight: 700; font-size: 0.93em; }
+.seat-zone.turn .seat-plate { background: color-mix(in srgb, var(--seat), #0a0f1f 62%); }
+.seat-zone.away .seat-plate { filter: saturate(0.3); }
+.compact .seat-plate { font-size: calc(12px * var(--px)); gap: 0.35em; }
+
+.props-zone, .bank-zone { position: absolute; border-radius: 8px; }
+.felt-stack { position: absolute; cursor: pointer; }
+/* A finished set sits on a tray of its own colour. */
+.felt-stack::before {
+  content: ''; position: absolute; inset: -5px; border-radius: 10px; background: var(--sc); pointer-events: none; opacity: 0;
 }
-.empty-slot.bank { width: 116px; }
-.seat-zone .felt-tag, .seat-zone .empty-slot { rotate: calc(-1 * var(--srot, 0deg)); }
+.felt-stack.full::before { opacity: 1; box-shadow: 0 0 0 2px rgba(255,255,255,0.55); }
+/* An empty place for a card. */
+.place {
+  position: absolute; top: 0; width: 116px; height: 163px; border-radius: 7px; padding: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(0,0,0,0.13); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.72); font-size: max(17px, calc(10px * var(--px))); font-weight: 700; line-height: 1.2; text-align: center;
+}
+.place.bank { color: rgba(255,255,255,0.5); }
 .felt-tag {
-  position: absolute; left: 50%; translate: -50% 0;
-  font-size: 16px; font-weight: 800; color: #fff;
-  background: rgba(0,0,0,0.55); border-radius: var(--radius-pill); padding: 2px 9px;
-  white-space: nowrap; pointer-events: none;
+  position: absolute; left: -10px; right: -10px; display: flex; align-items: center; justify-content: center; gap: 0.25em;
+  height: 1.7em; font-size: max(17px, calc(11.5px * var(--px))); font-weight: 800; color: #fff; white-space: nowrap; pointer-events: none;
 }
-.seat-anchor { position: absolute; width: 0; height: 0; }
-/* A pool of light where each player sits; it brightens on their turn. */
-.seat-halo {
-  position: absolute;
-  width: 470px; height: 470px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle closest-side, var(--hc, #fff), transparent 80%);
-  opacity: 0.08;
-  pointer-events: none;
-  transition: opacity 0.4s ease;
-}
-.seat-halo.on { opacity: 0.3; animation: haloBreathe 2.6s ease-in-out infinite; }
-@keyframes haloBreathe { 0%, 100% { opacity: 0.22; } 50% { opacity: 0.36; } }
-@media (prefers-reduced-motion: reduce) { .seat-halo.on { animation: none; } }
+.felt-tag .icon { flex: none; }
+.felt-stack.full .felt-tag { margin-top: 5px; }
+.felt-tag.bank { left: 0; right: -20px; color: var(--gold-1); }
+
 /* ---- targeting ---- */
+.bank-zone.drop-hot, .felt-stack.drop-hot, .seat-zone.drop-hot, .c3.drop-hot { outline: 4px dashed var(--gold-2); outline-offset: 5px; border-radius: 8px; }
+.seat-zone.drop-hot { outline-offset: -4px; border-radius: calc(12px * var(--px)); }
+.seat-plate.drop-hot { background: color-mix(in srgb, var(--gold-2), #000 45%); }
+.bank-zone.drop-hot, .felt-stack.drop-hot { background: rgba(247,200,40,0.3); animation: none; }
 .targetable { cursor: pointer; }
-.c3.targetable, .fs-card.targetable {
-  outline: 3px solid var(--gold-2);
-  outline-offset: 2px;
-  animation: tglow 1.2s ease-in-out infinite;
-}
-.felt-stack.targetable, .fs-stack.targetable, .bank-zone.targetable {
-  outline: 3px solid var(--gold-2);
-  outline-offset: 5px;
-  border-radius: var(--radius-sm);
-  animation: tglow 1.2s ease-in-out infinite;
-}
+.c3.targetable { outline: 4px solid var(--gold-2); outline-offset: 2px; animation: tglow 1.2s ease-in-out infinite; }
+.felt-stack.targetable, .bank-zone.targetable { outline: 4px solid var(--gold-2); outline-offset: 6px; border-radius: 8px; animation: tglow 1.2s ease-in-out infinite; }
+.seat-plate.targetable { background: var(--gold-2); color: var(--ink-btn); }
+.seat-plate.targetable .plate-hand { color: inherit; }
+@keyframes tglow { 0%, 100% { outline-color: rgba(247,200,40,0.5); } 50% { outline-color: rgba(247,200,40,1); } }
+/* While you choose, what you can't choose steps back. */
+.felt-stack, .bank-zone { transition: filter 0.2s; }
+.choosing:has(.seat-zone .c3.targetable, .felt-stack.targetable) :is(.felt-stack, .bank-zone):not(.targetable, :has(.targetable)) { filter: brightness(0.5) saturate(0.7); }
+
 /* Your sets that can't take the house or hotel you are placing, each with its reason. */
 .felt-stack.refuses > .c3 { filter: brightness(0.5) saturate(0.6); }
 .felt-no {
@@ -136,189 +102,37 @@
 }
 .felt-no svg { color: #ff8a80; }
 .felt-stack.refuses.drop-hot { outline-color: #ff8a80; background: none; }
-.fs-plate.targetable { box-shadow: 0 0 0 3px var(--gold-2), 0 0 20px rgba(247,200,40,0.7); }
-@keyframes tglow { 0%, 100% { outline-color: rgba(247,200,40,0.5); } 50% { outline-color: rgba(247,200,40,1); } }
-/* ================= floating opponents (plain 2D overlay) ================= */
 
-.overlay2d { position: absolute; inset: 0; pointer-events: none; }
-.overlay2d > * { pointer-events: auto; }
-.float-seat {
-  position: absolute;      /* placed in pixels by Table3D: no percentage transform to resolve */
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(5px * var(--fs, 1));
-  filter: drop-shadow(0 10px 16px rgba(0,0,0,0.55));
+.table-bubble { position: absolute; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+.table-bubble span {
+  max-width: min(80%, 460px); text-align: center; text-wrap: balance; background: var(--paper); border: 2.5px solid var(--line); color: #14192b;
+  font-size: 0.9rem; font-weight: 700; padding: 7px 14px; border-radius: var(--radius-md); box-shadow: 0 4px 0 var(--line);
 }
-.float-seat.offline { opacity: 0.5; }
-.fs-plate {
-  display: flex; align-items: center; gap: 8px;
-  white-space: nowrap;
-  background: var(--panel);
-  border: 2.5px solid #777;
-  border-radius: var(--radius-sm);
-  padding: calc(4px * var(--fs, 1)) calc(11px * var(--fs, 1));
-  font-size: calc(14px * var(--fs, 1));
-  color: var(--ink);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.08) inset;
-}
-.float-seat.turn .fs-plate { box-shadow: 0 0 0 2px rgba(247,200,40,0.8), 0 0 24px rgba(247,200,40,0.55); }
-.fs-dot { width: 10px; height: 10px; border-radius: 50%; }
-.fs-meta { color: var(--ink-dim); font-size: calc(12px * var(--fs, 1)); }
-.fs-turn { font-size: calc(10px * var(--fs, 1)); font-weight: 900; color: var(--gold-2); letter-spacing: 0.1em; }
-.fs-cards { display: flex; align-items: flex-start; gap: calc(8px * var(--fc, 1)); }
-.fs-sets { display: flex; align-items: flex-start; gap: calc(6px * var(--fc, 1)); }
-.fs-stack { position: relative; display: flex; flex-direction: column; align-items: center; }
-.fs-card, .fs-money {
-  /* --fc keeps these exactly as big as a card lying on the felt, so every player's cards match. */
-  width: calc(66px * var(--fc, 1));
-  height: calc(92px * var(--fc, 1));
-  border-radius: 4px;
-  overflow: hidden;
-  background: #faf7ee;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.5), 0 0 0 0.7px rgba(0,0,0,0.45);
-  flex-shrink: 0;
-}
-.fs-stack .fs-card + .fs-card { margin-top: calc(-68px * var(--fc, 1)); }
-.fs-bank { display: flex; flex-direction: column; align-items: center; }
-.fs-bank-row { display: flex; }
-.fs-bank-row .fs-money + .fs-money { margin-left: calc(-48px * var(--fc, 1)); }
-.fs-count {
-  margin-top: 2px;
-  font-size: calc(11px * var(--fs, 1));
-  font-weight: 800;
-  color: #fff;
-  background: rgba(0,0,0,0.6);
-  border-radius: var(--radius-pill);
-  padding: 1px calc(7px * var(--fs, 1));
-  white-space: nowrap;
-}
-.fs-none { font-size: calc(11px * var(--fs, 1)); color: var(--ink-faint); }
-.fs-hand { display: flex; }
-.fs-back {
-  width: calc(26px * var(--fs, 1));
-  height: calc(36px * var(--fs, 1));
-  border-radius: 3px;
-  background: var(--card-back);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.5);
-}
-.table-bubble {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  max-width: min(74vw, 460px);
-  text-align: center;
-  background: var(--paper);
-  border: 2.5px solid var(--line);
-  color: #14192b;
-  font-size: 0.9rem;
-  font-weight: 700;
-  padding: 8px 16px;
-  border-radius: var(--radius-md);
-  box-shadow: 0 4px 0 var(--line);
-  pointer-events: none;
-}
-.zoom-controls { position: absolute; right: 10px; bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
 .zbtn {
-  width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+  position: absolute; right: 14px; bottom: 16px; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center;
   border: 0; border-radius: var(--radius-sm); background: var(--face); color: var(--ink); cursor: pointer;
   box-shadow: inset 0 2px 0 rgba(255,255,255,0.16), 0 0 0 2.5px var(--line), 0 3px 0 2.5px var(--line);
 }
 .zbtn:active { transform: translateY(2px); box-shadow: 0 0 0 2.5px var(--line), 0 1px 0 2.5px var(--line); }
-/* ---- opponents' cards lying flat on the felt ---- */
-.c3.sm, .c3-back.sm { width: 66px; height: 92px; border-radius: 4px; }
-.c3-back.sm { position: absolute; width: 30px; height: 42px; }
-.c3-back.mini { position: absolute; width: 46px; height: 65px; }
-.felt-stack.sm { width: 66px; }
-.felt-tag.sm { font-size: 11px; padding: 1px 7px; }
-/* ---- colour drop slots for wild properties ---- */
-.color-slots {
-  position: absolute;
-  left: 50%;
-  /* Lifted off the felt so it is never hidden behind the deck or the discard pile. */
-  transform: translate(-50%, 0) translateZ(60px);
-  display: flex;
-  gap: 10px;
-  z-index: 30;
-}
+
+/* ---- colour drop slots for wild properties, over whatever is above your sets ---- */
+.color-slots { position: absolute; left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; z-index: 30; }
 .color-slot {
-  width: 120px;
-  height: 84px;
-  border-radius: var(--radius-sm);
-  border: 3px dashed rgba(255,255,255,0.75);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 4px;
-  font-size: 16px;
-  font-weight: 900;
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0,0,0,0.85);
-  cursor: pointer;
-  box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+  width: 120px; height: 84px; border-radius: 8px; border: 3px dashed rgba(255,255,255,0.75); display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: 4px; font-size: 17px; line-height: 1.1; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.9); cursor: pointer; box-shadow: 0 6px 12px rgba(0,0,0,0.45);
 }
 .color-slot.drop-hot { outline: 4px solid var(--gold-2); outline-offset: 3px; border-style: solid; }
-.color-slot { transform: translateZ(0.1px); }
-/* ---- flat-angle (isometric) camera: no perspective, so distance never shrinks a card ---- */
-.scene3d.iso { perspective: none; }
-.plane3d.gliding { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
-/* ---- a player's cards as one group on the felt ---- */
-.seat-zone { position: absolute; transform-style: preserve-3d; }
-.seat-zone .props-zone, .seat-zone .bank-zone { position: absolute; }
-.seat-hand { position: absolute; left: 0; transform-style: preserve-3d; }
-.c3.building { box-shadow: 0 1px 0 rgba(255,255,255,0.5), 0 6px 10px rgba(0,0,0,0.55); }
-/* ---- name plates: always on screen, pointing at their seat when it is not ---- */
-.fs-plate { position: relative; }
-.fs-arrow {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  margin: -9px 0 0 -9px;
-  width: 18px;
-  height: 18px;
-  line-height: 18px;
-  text-align: center;
-  color: var(--gold-2);
-  text-shadow: 0 1px 3px rgba(0,0,0,0.9);
-  pointer-events: none;
-}
-.fs-plate { cursor: pointer; }
-/* ---- the phone table: upright rows ---- */
-.float-seat { transition: left 0.3s var(--ease-out), top 0.3s var(--ease-out); }
-.scene3d.direct .float-seat { transition: none; }
-.color-slots.wrap { flex-wrap: wrap; justify-content: center; width: max-content; max-width: 800px; }
-.scene3d.rows .fs-plate { gap: 6px; padding: 3px 9px; font-size: 13px; }
-.scene3d.rows .fs-plate strong { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
-.scene3d.rows .fs-turn { display: none; }
-.scene3d.tight .fs-plate { flex-wrap: wrap; justify-content: center; width: 84px; padding: 3px 5px; gap: 0 5px; font-size: 12px; }
-.scene3d.tight .fs-plate strong { max-width: 58px; }
-.scene3d.tight .fs-meta { width: 100%; text-align: center; font-size: 11px; }
+
 .game-screen.dealing .hand-wheel { opacity: 0; }
 .pay-tray { animation: trayUp 0.28s var(--ease-out); }
 @keyframes trayUp { from { transform: translateY(28px); opacity: 0; } }
-@media (max-width: 640px) { .wide-only { display: none !important; } }
-/* Pinch or tap a name to zoom on a phone; all that is left is the way back. */
-.scene3d.rows .zoom-controls { top: auto; right: 16px; bottom: 16px; }
-.scene3d.rows .zoom-controls .zbtn:not(:last-child), .scene3d.rows .zoom-controls:not(.moved) { display: none; }
-
 
 /* ---- how close each player is to winning ---- */
-.goal { display: inline-flex; gap: 3px; vertical-align: middle; }
+.goal { display: inline-flex; gap: 0.22em; vertical-align: middle; flex: none; }
 .goal i {
-  width: 14px; height: 14px; border-radius: 4px; display: flex; align-items: center; justify-content: center;
-  background: rgba(0,0,0,0.35); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.32); color: #fff;
+  width: 1.05em; height: 1.05em; border-radius: 0.28em; display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.35); box-shadow: inset 0 0 0 0.11em rgba(255,255,255,0.4); color: #fff; font-size: inherit;
 }
-.goal i.on { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.75); }
-.goal i svg { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
-.goal.close i:not(.on) { box-shadow: inset 0 0 0 2px var(--gold-2), 0 0 8px var(--gold-2); }
-.scene3d.rows .goal i { width: 12px; height: 12px; border-radius: 3px; }
-/* Two seats side by side: the name gives way before the numbers do. */
-.scene3d.pair .fs-plate { gap: 5px; padding: 3px 7px; }
-.scene3d.pair .fs-plate strong { max-width: 44px; }
-.scene3d.tight .goal { width: 100%; justify-content: center; padding: 1px 0; }
-.scene3d.tight .goal i { height: 9px; width: 14px; }
-@media (max-width: 640px) {
-  .table-bubble { font-size: 0.82rem; padding: 7px 12px; }
-  .zoom-controls { right: 6px; bottom: 6px; }
-  .zbtn { width: 30px; height: 30px; }
-}
+.goal i.on { box-shadow: inset 0 0 0 0.11em rgba(255,255,255,0.75); }
+.goal.close i:not(.on) { box-shadow: inset 0 0 0 0.14em var(--gold-2); }
+@media (max-width: 640px) { .table-bubble span { font-size: 0.82rem; padding: 6px 11px; } }

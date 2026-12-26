@@ -24,7 +24,7 @@ async function run(label, vp, touch, reducedMotion) {
   const code = await host.evaluate(() => window.__mdStore.getState().lobby.roomId);
   for (const name of ['Ben', 'Cat']) { const p = await open(name); await p.fill('#code-input', code); await p.click('.join-row button'); }
   await host.click('button:not([disabled]):has-text("Start Game")');
-  await host.waitForSelector('.scene3d');
+  await host.waitForSelector('.table-scene');
   await host.waitForTimeout(3000);
   const shot = (n) => host.screenshot({ path: `${OUT}/moment-${label}-${n}.png` });
 

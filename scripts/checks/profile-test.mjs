@@ -8,7 +8,7 @@ import path from 'node:path';
 import WebSocket from 'ws';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { decide } from '../lib/brain.mjs';
+import { decide } from '../../server/brain.js';
 import { enter } from '../lib/enter.mjs';
 
 const cloud = process.argv.includes('--cloudflare');

@@ -19,7 +19,7 @@ import SoundSwitch from '../ui/SoundSwitch.jsx';
 import { play as sound } from '../ui/sound.js';
 import { tableThemes } from '../table/tableThemes.js';
 import Card, { CardBack, FlatCard } from '../cards/Card.jsx';
-import Table3D from '../table/Table3D.jsx';
+import TableBoard from '../table/Table.jsx';
 import Hand from '../game/Hand.jsx';
 import ActionBar from '../game/ActionBar.jsx';
 import CardViewer from '../cards/CardViewer.jsx';
@@ -50,12 +50,6 @@ function Table() {
   const icons = useAppStore((s) => s.icons);
   const tableTheme = useAppStore((s) => s.tableTheme);
   const setTableTheme = useAppStore((s) => s.setTableTheme);
-  const seatStyle = useAppStore((s) => s.seatStyle);
-  const setSeatStyle = useAppStore((s) => s.setSeatStyle);
-  const tableShape = useAppStore((s) => s.tableShape);
-  const setTableShape = useAppStore((s) => s.setTableShape);
-  const camera = useAppStore((s) => s.camera);
-  const setCamera = useAppStore((s) => s.setCamera);
   const showHelp = useAppStore((s) => s.showHelp);
   const menuOpen = useAppStore((s) => s.menuOpen);
   const toggleMenu = useAppStore((s) => s.toggleMenu);
@@ -68,6 +62,7 @@ function Table() {
   const pushToast = useAppStore((s) => s.pushToast);
   const hostId = useAppStore((s) => s.hostId);
   const myPid = useAppStore((s) => s.myPid);
+  const practice = useAppStore((s) => s.practice);
 
   const connected = useAppStore((s) => s.connected);
   const sent = useAppStore(waitingOn);
@@ -368,6 +363,7 @@ function Table() {
   async function leave() {
     toggleMenu(false);
     const last = view.players.length === 2;
+    if (practice) { if (await ask('Leave this game?', { body: 'A practice game is not kept.', yes: 'Leave' })) leaveRoom(); return; }
     if (await ask('Leave this game?', { body: last ? 'The other player wins, and you cannot rejoin.' : 'Your cards go back into the pile and the others play on. You cannot rejoin.', yes: 'Leave' })) leaveRoom();
   }
   async function endGame() {
@@ -407,26 +403,10 @@ function Table() {
                   />
                 ))}
               </div>
-              <div className="section-label" style={{ marginTop: 10 }}>Table shape</div>
-              <div className="seg">
-                <button className={tableShape === 'auto' ? 'on' : ''} onClick={() => setTableShape('auto')}>Auto</button>
-                <button className={tableShape === 'wide' ? 'on' : ''} onClick={() => setTableShape('wide')}>Wide</button>
-                <button className={tableShape === 'round' ? 'on' : ''} onClick={() => setTableShape('round')}>Round</button>
-              </div>
-              <div className="section-label wide-only" style={{ marginTop: 10 }}>Camera</div>
-              <div className="seg wide-only">
-                <button className={camera === 'iso' ? 'on' : ''} onClick={() => setCamera('iso')}>Flat angle</button>
-                <button className={camera === 'persp' ? 'on' : ''} onClick={() => setCamera('persp')}>Perspective</button>
-              </div>
-              <div className="section-label wide-only" style={{ marginTop: 10 }}>Opponent cards</div>
-              <div className="seg wide-only">
-                <button className={seatStyle === 'float' ? 'on' : ''} onClick={() => setSeatStyle('float')}>Floating</button>
-                <button className={seatStyle === 'flat' ? 'on' : ''} onClick={() => setSeatStyle('flat')}>Flat on table</button>
-              </div>
               <div className="menu-game">
                 <button className="btn ghost small" onClick={() => showHelp(true)}>How to play</button>
                 <button className="btn ghost small" onClick={leave}>Leave game</button>
-                {myPid === hostId && <button className="btn danger small" onClick={endGame}>End game for everyone</button>}
+                {myPid === hostId && !practice && <button className="btn danger small" onClick={endGame}>End game for everyone</button>}
               </div>
             </motion.div>
           )}
@@ -500,18 +480,15 @@ function Table() {
   );
 
   return (
-    <div className={`screen game-screen mode-3d${dealing ? ' dealing' : ''}`} onPointerDownCapture={onScreenPointerDown}>
+    <div className={`screen game-screen${dealing ? ' dealing' : ''}`} onPointerDownCapture={onScreenPointerDown}>
       <div className="table-wrap">
         <AwayBar view={view} />
         <AnimatePresence>{picking && <ColorPicker key={targeting.cardId} targeting={targeting} view={view} onPick={handleColor} />}</AnimatePresence>
-        <Table3D
+        <TableBoard
           view={view}
           connectedMap={connectedMap}
           icons={icons}
           theme={tableTheme}
-          seatStyle={seatStyle}
-          tableShape={tableShape}
-          camera={camera}
           targeting={targeting}
           dragCard={draggingId ? cardById(draggingId) : null}
           onTarget={handleTarget}

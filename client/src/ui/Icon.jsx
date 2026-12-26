@@ -31,6 +31,7 @@ const PATHS = {
   arrowRight: <><path d="M4 12h15" /><path d="M13.5 6.5 20 12l-6.5 5.5" /></>,
   sound: <><path d="M4 9.5v5h3.5l5 4.5V5l-5 4.5z" fill="currentColor" /><path d="M16 9q2.4 3 0 6M18.8 6.5q4.4 5.5 0 11" /></>,
   mute: <><path d="M4 9.5v5h3.5l5 4.5V5l-5 4.5z" fill="currentColor" /><path d="m16.5 9.5 5 5M21.5 9.5l-5 5" /></>,
+  computer: <><rect x="4" y="7.5" width="16" height="12.5" rx="3.5" {...T} /><path d="M12 7.5V4M9 16.2h6" /><path d="M8.8 11.8h.01M15.2 11.8h.01" strokeWidth="3.4" /><circle cx="12" cy="3.2" r="1" fill="currentColor" /></>,
   dot: <><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></>,
 };
 

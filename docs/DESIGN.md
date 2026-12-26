@@ -901,7 +901,7 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 - **Table code** is split by job: `geometry`, `Felt`, `Board`, `SeatCards`, `FloatCards`, `Goal`;
   styles are `table`, `hand`, `dock` and `overlays`, with rules nothing used removed.
 - **Safety net.** `test/bot.test.js` plays 60 whole games between scripted opponents
-  (`scripts/lib/brain.mjs`) and checks after every move that all 106 cards are still there. GitHub
+  (`server/easy.js`) and checks after every move that all 106 cards are still there. GitHub
   runs the tests and a build on each push. Pick-one Rent can no longer be aimed at yourself.
 
 ## 26. Addendum: home, players' pictures, and playing by finger
@@ -1036,3 +1036,35 @@ Every wait shows something, and a wait too short to notice shows nothing (the si
 - **What a skip does** (`handleSkip`): an answer they owe is given the plain way, paying with the same choice the tray suggests (`shared/payment.js`); on their own turn they discard down to seven, money first, and the turn ends.
 - **Times** go out as "how long ago" (`idle` on every view, and its own `idle` message), because no two clocks agree.
 - **Faces**: ids in `shared/reactions.js`, drawings in `ui/Face.jsx`. `react` is passed on to the whole room and never stored; one every 1.2 s for each player. Your own picture in the bar opens them, and they are on the winner's screen too.
+
+## 30. Addendum: a mat for everybody, and computer players
+
+This replaces everything earlier about the tilted, round, wide or floating table (§12, §15, §17 to §19, §23). Those
+settings, and the camera, are gone.
+
+### The table
+
+- **Mats.** Each player has a mat with their name along the top edge, places for sets, and their bank on the right. Yours
+  is at the bottom and has no name bar, since the action bar shows you. The deck and discard pile have a place of
+  their own. Whoever's turn it is has the edge of their mat lit in their colour.
+- **`layout.js`** has a few seating plans for wide and tall windows (one row for a phone on its side) and searches for the
+  largest card size at which everything fits. It keeps room for sets to grow, so the table holds still during play.
+  It has a plan for one player, because the last one left still sees the table.
+- **What you can choose** has a gold edge while everything else dims.
+- **Closer.** Tap a name to bring that mat closer and read what that player did on their latest turn (`game/lastTurn.js`,
+  built from events as they arrive, so it is empty after a reload). Pinch and drag work too.
+- **Decks** still bring their own floor, centrepiece, rim colour and corner pieces.
+
+### Computer players
+
+- **`server/brain.js`**: `decide(view, level)` returns a message for `reduce`, or null. It sees only the redacted view.
+  Easy (`easy.js`) takes the first sensible move. Hard tries each legal move on a sketch of the table and
+  scores the result. Over 800 games against easy players, one hard player won 67, 61, 59 and 54% with 2, 3, 4
+  and 5 at the table; an even share would be 50, 33, 25 and 20%.
+- **In the hub**: a seat with `bot` set has no socket. `wakeBots` sets one timer per room, with a pause long enough to
+  follow (`THINK`), and only while somebody real is connected. A move that is refused falls back to a skip. The host
+  adds them with `addComputer {level}`. They never become host, and a room with only computers left is closed.
+- **Practice** (`practise`) is a table with one person. The client runs
+  `server/hub.js` itself (`net/practice.js`), keeps the room in localStorage, and drops it when you leave. Practice
+  games count towards nobody's record.
+- Checks: `test/layout.test.js`, `test/bot.test.js`, `test/hub.test.js`, `checks/table-test.mjs`, `checks/practice-test.mjs`.

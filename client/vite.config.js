@@ -31,8 +31,7 @@ export default defineConfig({
           { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      // App shell only — this is a realtime multiplayer game, not offline-playable.
-      // We just want it installable and to load its own shell instantly.
+      // The app itself, so it opens at once and can be practised with offline.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
         // The drawings of each deck are kept the first time it is used, not all sixteen at install.
@@ -46,6 +45,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@shared': path.resolve(__dirname, '../shared'),
+      '@server': path.resolve(__dirname, '../server'), // the hub, for practice games (src/net/practice.js)
     },
   },
   server: {

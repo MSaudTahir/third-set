@@ -4,8 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACTION_NAMES, buildDeck } from '../shared/cards.js';
 import { createGame, reduce } from '../server/game.js';
+import { viewFor } from '../server/view.js';
 import { awaited } from '../shared/turn.js';
-import { decide } from '../scripts/lib/brain.mjs';
+import { decide } from '../server/brain.js';
 
 const ALL = buildDeck().sort().join();
 const cardsIn = (s) => [
@@ -38,6 +39,25 @@ test('scripted games are legal, keep all 106 cards, finish, and use every action
   assert.ok(finished >= games * 0.95, `only ${finished} of ${games} games finished`);
   const missing = Object.keys(ACTION_NAMES).filter((a) => !used.has(a === 'justSayNo' ? 'jsn' : a));
   assert.deepEqual(missing, []);
+});
+
+test('the hard computer player is legal, quick to finish, and beats the easy one', () => {
+  let won = 0;
+  const games = 120;
+  for (let seed = 1; seed <= games; seed++) {
+    const n = 2 + (seed % 4), ace = `p${seed % n}`;
+    let state = createGame(Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` })), seed);
+    for (let move = 0; move < 3000 && state.phase === 'playing'; move++) {
+      const [pid] = awaited(state);
+      const msg = decide(viewFor(state, pid), pid === ace ? 'hard' : 'easy');
+      assert.ok(msg, `seed ${seed}: nothing to do`);
+      state = reduce(state, pid, msg);
+    }
+    assert.equal(state.phase, 'over', `seed ${seed} never ended`);
+    assert.equal(cardsIn(state), ALL);
+    if (state.winner === ace) won++;
+  }
+  assert.ok(won > games * 0.5, `won only ${won} of ${games}; a fair share is about ${Math.round(games * 0.32)}`);
 });
 
 test('skipping whoever is slow never breaks a game', () => {

@@ -60,6 +60,8 @@ For development (auto-rebuilding client, no separate build step needed), run `bu
   twice (the first tap arms it, so a stray tap never costs a play) and then tap whatever it targets.
   Rent is a single gesture: drop the rent card on one of your own sets and it charges for that
   colour, asking who pays only when the card is the wild rent.
+- Play against one to four computer players, easy or hard, with or without a connection. They can also
+  fill empty seats at a table with friends.
 - Everything you need sits in one bar along the bottom: whose turn it is, your plays left as three
   pips, the end-turn button, a button to sort your hand and the settings menu. What to do next appears as a
   tooltip above your hand rather than in the bar.
@@ -164,9 +166,9 @@ bun run start:dev &                         # server on port 3400, which the scr
 bun scripts/checks/ws-lobby-test.mjs        # hosting, joining, kicking, restarting
 bun scripts/checks/lobby-host-test.mjs      # the host leaving hands the room over
 bun scripts/checks/render-test.mjs          # houses, hotels, wild orientation, stack glows
-bun scripts/checks/plates-test.mjs          # name plates stay on screen at 2 and 6 players
+bun scripts/checks/table-test.mjs           # 2 to 5 players: nothing overlaps or leaves its mat
 bun scripts/checks/turn-test.mjs            # end-turn presses, stale prompts, card flight shape
-bun scripts/checks/layout-test.mjs          # table and hand fit, phone and desktop
+bun scripts/checks/practice-test.mjs        # playing the computer, offline too
 bun scripts/checks/cardart-test.mjs         # every card's text: overflow, overlap, hidden by art
 bun scripts/checks/zorder-test.mjs          # colour slots and settings really are on top
 bun scripts/checks/comforts-test.mjs        # help, sorting, dropping out, leaving and rematches

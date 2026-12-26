@@ -2,7 +2,7 @@
 //   bun scripts/bot.mjs CODE            one opponent joins the room with that code
 //   bun scripts/bot.mjs CODE 3          three of them
 // MD_WS picks another server (default ws://localhost:3400/ws); BOT_PACE the pause in milliseconds.
-import { decide } from './lib/brain.mjs';
+import { decide } from '../server/brain.js';
 
 const [code, count = '1'] = process.argv.slice(2);
 if (!code) { console.error('Which room? bun scripts/bot.mjs CODE [how many]'); process.exit(1); }

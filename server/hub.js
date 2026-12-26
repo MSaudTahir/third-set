@@ -5,10 +5,15 @@
 // is called when they change, for a host that must survive being put to sleep. `save(record)` and
 // `drop(roomId)` are called after anything worth keeping changed. `players` (server/players.js) is
 // optional; with it, a connection that has a `device` id is remembered between visits.
+//
+// A seat with `bot` set is a computer player ('easy' or 'hard'). It has no connection: the hub makes
+// its moves after a pause, for as long as somebody real is there to see them. `later(fn, ms)` is how
+// it waits.
 import { deckFor, isPack, MAX_PLAYERS } from '../shared/cards.js';
 import { ICONS } from '../shared/icons.js';
 import { REACTIONS } from '../shared/reactions.js';
 import { awaited, DOZE_AFTER, NUDGE_AFTER, SKIP_AFTER } from '../shared/turn.js';
+import { decide, LEVELS } from './brain.js';
 import { createGame, reduce, DEFAULT_RULES } from './game.js';
 import { viewFor } from './view.js';
 import { sweepRooms } from './rooms.js';
@@ -20,7 +25,12 @@ const BURST = 40;              // messages a connection may send at once,
 const PER_SECOND = 10;         // and how fast that allowance comes back
 const AWAY_MS = 60 * 1000;     // how long someone must be gone before the table may play on without them
 const REACT_EVERY = 1200;      // one face at a time
+const BOTS = [['Pip', 'robot'], ['Nova', 'alien'], ['Moss', 'frog'], ['Juno', 'owl'], ['Otto', 'octopus'], ['Biscuit', 'bear'], ['Pepper', 'penguin']];
 const WRONG_CODES = 10;        // guesses at a private room before a connection stops being heard
+
+// How long a computer player seems to think. A card it plays is shown to everyone first, so the next
+// one waits for that.
+const THINK = { answer: 1300, first: 1500, play: 2300, last: 900 };
 
 const bytes = (n) => crypto.getRandomValues(new Uint8Array(n));
 const hex = (n) => Array.from(bytes(n), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -29,7 +39,7 @@ const hex = (n) => Array.from(bytes(n), (b) => b.toString(16).padStart(2, '0')).
 // the server never trusts that: a name goes on everyone's screen.
 const cleanName = (raw) => String(raw || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
 
-export function createHub({ save = () => {}, drop = () => {}, now = Date.now, players = null } = {}) {
+export function createHub({ save = () => {}, drop = () => {}, now = Date.now, players = null, later = setTimeout } = {}) {
   const rooms = new Map();       // roomId -> room
   const tokens = new Map();      // token -> { roomId, pid }
   const home = new Set();        // connections not in a room, who get the list of open games
@@ -38,7 +48,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   /* ---------- sending ---------- */
 
   function connectedMapFor(room) {
-    return Object.fromEntries(room.players.map((p) => [p.id, !!room.connected.get(p.id)]));
+    return Object.fromEntries(room.players.map((p) => [p.id, !!p.bot || !!room.connected.get(p.id)]));
   }
 
   function broadcastLobby(room) {
@@ -49,7 +59,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
         isPublic: room.isPublic,
         rules: room.rules,
         pack: room.pack,
-        players: room.players.map((q) => ({ id: q.id, name: q.name, icon: q.icon, connected: !!room.connected.get(q.id) })),
+        players: room.players.map((q) => ({ id: q.id, name: q.name, icon: q.icon, bot: q.bot, connected: !!q.bot || !!room.connected.get(q.id) })),
         hostId: room.hostId,
         phase: room.phase,
         winner: room.gameState ? room.gameState.winner : null,
@@ -61,10 +71,11 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   function broadcastViews(room) {
     for (const p of room.players) {
       room.sockets.get(p.id)?.send({
-        type: 'view', view: viewFor(room.gameState, p.id), connected: connectedMapFor(room), icons: Object.fromEntries(room.players.map((q) => [q.id, q.icon])), hostId: room.hostId, roomId: room.id, idle: idleFor(room),
+        type: 'view', view: viewFor(room.gameState, p.id), connected: connectedMapFor(room), icons: Object.fromEntries(room.players.map((q) => [q.id, q.icon])), bots: room.players.filter((q) => q.bot).map((q) => q.id), hostId: room.hostId, roomId: room.id, idle: idleFor(room),
       });
     }
     room.gameState.events = []; // consumed: a later re-broadcast (a reconnect, say) must not replay them
+    wakeBots(room);
   }
 
   // How long the table has been waiting, as times ago: no two clocks agree.
@@ -87,7 +98,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
         hostName: host ? host.name : '?',
         hostIcon: host?.icon,
         playerCount: room.players.length,
-        connectedCount: room.players.filter((p) => room.connected.get(p.id)).length,
+        connectedCount: room.players.filter((p) => p.bot || room.connected.get(p.id)).length,
       });
     }
     return { type: 'roomList', rooms: list };
@@ -107,7 +118,8 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
 
   // A player with two tabs at one table has still played one game.
   function countGame(room) {
-    if (!players) return;
+    // Beating the computer on your own is practice.
+    if (!players || (room.players.some((p) => p.bot) && room.players.filter((p) => !p.bot).length < 2)) return;
     const won = new Map();
     for (const p of room.players) if (p.device) won.set(p.device, won.get(p.device) || p.id === room.gameState.winner);
     for (const [device, win] of won) players.addGame(device, win);
@@ -155,8 +167,8 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     room.sockets.delete(pid);
     room.connected.delete(pid);
     forgetPlayer(pid);
-    if (room.hostId === pid) room.hostId = (room.players.find((p) => room.connected.get(p.id)) || room.players[0])?.id ?? null;
-    if (!room.players.length) rooms.delete(room.id);
+    if (room.hostId === pid) room.hostId = (room.players.find((p) => room.connected.get(p.id)) || room.players.find((p) => !p.bot))?.id ?? null;
+    if (!room.players.some((p) => !p.bot)) { room.players = []; rooms.delete(room.id); } // nobody real is left
   }
 
   // One move, by a player or on their behalf.
@@ -167,6 +179,35 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     const over = room.gameState.phase === 'over';
     if (over) room.phase = 'over';
     return over;
+  }
+
+  /* ---------- computer players ---------- */
+
+  const someoneHere = (room) => [...room.connected.values()].some(Boolean);
+  const botsTurn = (room) => (room.phase === 'playing' ? awaited(room.gameState).map((pid) => playerIn(room, pid)).find((p) => p.bot) : null);
+
+  // One timer to a room. It is never saved: whatever wakes a sleeping room sets it again.
+  function wakeBots(room) {
+    const bot = botsTurn(room);
+    if (!bot || room.thinking || !someoneHere(room)) return;
+    const { pending, playsLeft } = room.gameState;
+    room.thinking = true;
+    later(() => { room.thinking = false; moveBot(room); }, pending ? THINK.answer : playsLeft === 3 ? THINK.first : playsLeft ? THINK.play : THINK.last);
+  }
+
+  function moveBot(room) {
+    const bot = rooms.get(room.id) === room && someoneHere(room) && botsTurn(room);
+    if (!bot) return;
+    let over;
+    try {
+      over = play(room, bot.id, decide(viewFor(room.gameState, bot.id), bot.bot));
+    } catch (err) { // it must never hold up the table
+      console.error('computer player:', err.message);
+      over = play(room, bot.id, { type: 'skip' });
+    }
+    broadcastViews(room);
+    if (over) quietly(() => countGame(room));
+    keep(room.id);
   }
 
   // Someone walks away from the table, or is given up on. The others carry on.
@@ -212,7 +253,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
 
   const makeRoom = (id, extra) => ({
     id,
-    players: [],           // [{ id, name, icon, device }] in join order; `device` is private, never send it
+    players: [],           // [{ id, name, icon, device, bot }] in join order; `device` is private, never send it
     connected: new Map(),  // pid -> bool
     sockets: new Map(),    // pid -> connection
     hostId: null,
@@ -242,6 +283,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
 
   // Before a room: these work from the home screen.
   const lobbyMoves = {
+    practise: (conn, msg) => practise(conn, msg),
     listRooms: (conn) => { if (conn.roomId) detach(conn); sendHome(conn); },
 
     reconnect(conn, msg) {
@@ -343,6 +385,20 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
       meter.reacted = now();
       const to = msg.to !== conn.pid && playerIn(room, msg.to)?.id;
       tellAll(room, { type: 'reaction', pid: conn.pid, face: msg.face, to: to || null });
+    },
+
+    // A seat for the computer. It is freed again with `kick`.
+    addComputer(conn, room, msg) {
+      hostOnly(conn, room, 'add a computer player');
+      if (room.phase !== 'lobby') throw new Error('The game has already started');
+      if (room.players.length >= MAX_PLAYERS) throw new Error('That game is full');
+      if (!LEVELS.includes(msg.level)) throw new Error('Unknown level');
+      const taken = (key, value) => room.players.some((p) => p[key] === value);
+      const free = BOTS.filter(([name]) => !taken('name', name));
+      const [name, icon] = free.find(([, i]) => !taken('icon', i)) || free[0];
+      room.players.push({ id: hex(6), name, icon, bot: msg.level });
+      broadcastLobby(room);
+      broadcastRoomList();
     },
 
     closeRoom(conn, room) {
@@ -453,6 +509,14 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
 
   /* ---------- keeping rooms ---------- */
 
+  // Practice: a table with nobody but the computer, dealt straight away.
+  function practise(conn, { level, count, ...msg }) {
+    lobbyMoves.hostGame(conn, { ...msg, isPublic: false });
+    const room = rooms.get(conn.roomId);
+    for (let i = 0; i < Math.max(1, Math.min(MAX_PLAYERS - 1, Number(count) || 1)); i++) roomMoves.addComputer(conn, room, { level });
+    roomMoves.start(conn, room);
+  }
+
   function record(room) {
     const { id, players, hostId, phase, gameState, isPublic, rules, pack, quiet, emptySince } = room;
     const own = [...tokens].filter(([, e]) => e.roomId === id).map(([token, e]) => [token, e.pid]);
@@ -509,6 +573,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
       if (!room?.players.some((p) => p.id === conn.pid)) { place(conn, null, null); return; }
       room.sockets.set(conn.pid, conn);
       backAgain(room, conn.pid);
+      if (room.phase === 'playing') wakeBots(room);
     },
 
     // Drops rooms everybody left (see server/rooms.js). Returns whether any are still waiting to go.

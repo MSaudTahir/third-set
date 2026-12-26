@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHub } from '../server/hub.js';
+import { decide } from '../server/brain.js';
 import { ICONS } from '../shared/icons.js';
 import { cardById } from '../shared/cards.js';
 import { createPlayers, deviceCookie, deviceFrom } from '../server/players.js';
@@ -357,4 +358,98 @@ test('faces reach the table, one at a time, and only ones we draw', () => {
   assert.equal(cat.last('reaction').to, null);
   say(hub, ann, { type: 'react', face: '<b>' });
   assert.match(ann.last('error').msg, /Unknown reaction/);
+});
+
+/* ---------- computer players ---------- */
+
+// A hub whose pauses are run by hand.
+function withBots(first, now = Date.now) {
+  const saved = new Map(), waits = [];
+  const make = () => createHub({ now, later: (fn, ms) => waits.push({ fn, ms }), save: (r) => saved.set(r.id, structuredClone(r)), drop: (id) => saved.delete(id) });
+  const hub = make();
+  const ann = join(hub, first);
+  const room = () => hub.rooms.get(ann.roomId);
+  return { hub, make, saved, waits, ann, room, step: () => waits.shift()?.fn() };
+}
+
+test('practice deals a table of computer players at once, and they play to the end', () => {
+  for (const level of ['easy', 'hard']) {
+    let time = 1000;
+    const { hub, ann, waits, step } = withBots({ type: 'practise', name: 'Ann', count: 3, level }, () => time);
+    assert.equal(ann.last('view').view.players.length, 4);
+    assert.equal(ann.last('view').bots.length, 3);
+    for (let i = 0; i < 4000 && ann.last('view').view.phase === 'playing'; i++) {
+      const v = ann.last('view').view;
+      const msg = decide(v, 'hard');
+      if (msg) { time += 1000; say(hub, ann, msg); assert.equal(ann.got.at(-1).msg, undefined); } else { assert.ok(waits.length, 'a computer player is thinking'); step(); }
+      ann.got.splice(0, ann.got.length - 3);
+    }
+    assert.equal(ann.last('view').view.phase, 'over', level);
+    assert.equal(waits.length, 0);
+    say(hub, ann, { type: 'rematch' });
+    assert.equal(ann.last('view').view.phase, 'playing');
+  }
+});
+
+test('the host adds and removes computer players; nobody else can', () => {
+  const { hub, ann, room } = withBots({ type: 'hostGame', name: 'Pip' });
+  say(hub, ann, { type: 'addComputer', level: 'hard' });
+  say(hub, ann, { type: 'addComputer', level: 'genius' });
+  assert.match(ann.last('error').msg, /Unknown level/);
+  const ben = join(hub, { type: 'joinRoom', name: 'Ben', roomId: ann.roomId });
+  say(hub, ben, { type: 'addComputer', level: 'easy' });
+  assert.match(ben.last('error').msg, /Only the host/);
+  const { players } = ben.last('lobby');
+  assert.deepEqual(players.map((p) => p.bot), [undefined, 'hard', undefined]);
+  assert.equal(new Set(players.map((p) => p.name)).size, 3, 'no two names alike');
+  assert.ok(players[1].connected);
+  say(hub, ann, { type: 'kick', pid: players[1].id });
+  assert.equal(room().players.length, 2);
+  for (let i = 0; i < 5; i++) say(hub, ann, { type: 'addComputer', level: 'easy' });
+  assert.equal(room().players.length, 5);
+});
+
+test('computer players wait while nobody is there, and a room of only them is gone', () => {
+  const { hub, make, saved, ann, waits, room, step } = withBots({ type: 'practise', name: 'Ann', count: 1, level: 'hard' });
+  if (ann.last('view').view.turn === ann.pid) say(hub, ann, { type: 'endTurn' });
+  assert.equal(waits.length, 1, 'one timer, however many views go out');
+  const { token } = ann.last('joined'), before = room().gameState;
+  hub.close(ann);
+  step();
+  assert.equal(room().gameState, before, 'nothing moves unseen');
+  assert.ok(hub.hasEmptyRooms(), 'the empty room can be swept');
+  const next = make();
+  next.restore([...saved.values()]);
+  const back = join(next, { type: 'reconnect', token });
+  assert.equal(waits.length, 1, 'coming back sets them going again');
+  assert.ok(!JSON.stringify([...saved.values()]).includes('thinking'));
+  step();
+  assert.ok(back.got.filter((m) => m.type === 'view').length > 1);
+  say(next, back, { type: 'leaveRoom' });
+  assert.equal(next.rooms.size, 0);
+});
+
+test('practice is not counted, a game with a friend and a computer is', () => {
+  const run = (friend) => {
+    const counted = [];
+    const hub = createHub({ later: () => {}, players: { get: () => null, addGame: (d) => counted.push(d) } });
+    const ann = join(hub); ann.device = 'a';
+    say(hub, ann, { type: 'hostGame', name: 'Ann' });
+    const ben = join(hub); ben.device = 'b';
+    if (friend) say(hub, ben, { type: 'joinRoom', name: 'Ben', roomId: ann.roomId });
+    say(hub, ann, { type: 'addComputer', level: 'easy' });
+    say(hub, ann, { type: 'start' });
+    const { gameState } = hub.rooms.get(ann.roomId);
+    const me = gameState.players[0];
+    gameState.turn = me.id;
+    const ids = (color) => Array.from({ length: 106 }, (_, i) => `c${i}`).filter((id) => { const c = cardById(id); return c.kind === 'property' && !c.wild && c.colors[0] === color; });
+    me.sets = ['brown', 'darkblue', 'utility'].map((color) => ({ color, cards: ids(color), house: null, hotel: null }));
+    const last = me.sets[2].cards.pop();
+    me.hand = [last];
+    say(hub, ann, { type: 'property', cardId: last, color: 'utility' });
+    assert.equal(ann.last('view').view.phase, 'over');
+    return counted;
+  };
+  assert.deepEqual(run(false), []);
+  assert.deepEqual(run(true), ['a', 'b']);
 });

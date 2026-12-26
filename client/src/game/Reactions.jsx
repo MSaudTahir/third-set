@@ -71,7 +71,7 @@ export default function Reactions({ view }) {
     if (!last || last.key === seen.current) return;
     seen.current = last.key;
     const over = view.phase === 'over';
-    const seat = (pid) => (pid === view.you ? middle(document.querySelector('.react-btn')) || middle(document.querySelector('.action-dock')) : middle(document.querySelector(`.fs-plate[data-pid="${pid}"]`)));
+    const seat = (pid) => (pid === view.you ? middle(document.querySelector('.react-btn')) || middle(document.querySelector('.action-dock')) : middle(document.querySelector(`.seat-plate[data-pid="${pid}"]`)));
     const from = over ? { x: innerWidth * (0.15 + Math.random() * 0.7), y: innerHeight - 40, h: 0 } : seat(last.pid);
     if (!from) return;
     const target = !over && last.to ? seat(last.to) : null;

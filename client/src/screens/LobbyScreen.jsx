@@ -28,6 +28,7 @@ export default function LobbyScreen() {
   if (!lobby) return null;
   const isHost = myPid === lobby.hostId;
   const others = lobby.players.filter((p) => p.id !== myPid);
+  const heir = others.find((p) => !p.bot); // who hosts if you go
   const rules = lobby.rules || { setsToWin: 3, cashRequired: 0 };
 
 
@@ -62,15 +63,22 @@ export default function LobbyScreen() {
                     <span className={`presence-dot ${p.connected ? '' : 'offline'}`} />
                     <strong>{p.name}{p.id === myPid ? ' (you)' : ''}</strong>
                     {p.id === lobby.hostId && <span className="host-tag">HOST</span>}
+                    {p.bot && <span className="host-tag bot">COMPUTER, {p.bot.toUpperCase()}</span>}
                   </div>
                   {isHost && p.id !== lobby.hostId && (
-                    <button className="btn secondary small" onClick={() => send({ type: 'kick', pid: p.id })}>Kick</button>
+                    <button className="btn secondary small" onClick={() => send({ type: 'kick', pid: p.id })}>{p.bot ? 'Remove' : 'Kick'}</button>
                   )}
                 </motion.div>
               ))}
             </AnimatePresence>
           </div>
-
+          {isHost && lobby.players.length < MAX_PLAYERS && (
+            <div className="rival-row">
+              <span><Icon name="computer" size={16} /> Add a computer player</span>
+              <button className="btn secondary small" disabled={!connected} onClick={() => send({ type: 'addComputer', level: 'easy' })}>Easy</button>
+              <button className="btn secondary small" disabled={!connected} onClick={() => send({ type: 'addComputer', level: 'hard' })}>Hard</button>
+            </div>
+          )}
         </motion.section>
         <motion.section className="glass" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.06 } }}>
           <div className="section-label">Cards for this table</div>
@@ -103,7 +111,7 @@ export default function LobbyScreen() {
         </motion.section>
       </div>
       <div className="lobby-foot">
-          {isHost ? others.length === 0 && <p className="hint">You need at least 2 players.</p> : <p className="hint">Waiting for the host to start</p>}
+          {isHost ? others.length === 0 && <p className="hint">Invite someone, or add a computer player.</p> : <p className="hint">Waiting for the host to start</p>}
 
           <div>
             {isHost && (
@@ -113,16 +121,16 @@ export default function LobbyScreen() {
             )}
               {/* Leaving hands the room to the next player, so it only makes sense with company:
                   on your own it would be the same as closing, which is the clearer word for it. */}
-              {(!isHost || others.length > 0) && (
+              {(!isHost || heir) && (
                 <button
                   className="btn secondary"
                   disabled={leaving}
                   onClick={async () => {
-                    if (isHost && !(await ask('Leave this game?', { body: `${others[0].name} becomes the host.`, yes: 'Leave' }))) return;
+                    if (isHost && !(await ask('Leave this game?', { body: `${heir.name} becomes the host.`, yes: 'Leave' }))) return;
                     leaveRoom();
                   }}
                 >
-                  {isHost ? `Leave (${others[0].name} hosts)` : 'Leave'}
+                  {isHost ? `Leave (${heir.name} hosts)` : 'Leave'}
                 </button>
               )}
               {isHost && (

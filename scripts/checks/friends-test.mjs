@@ -62,7 +62,7 @@ async function run(size, w, h) {
   say('a dead link says so, and leaves you at home', await lost.inputValue('#code-input') === 'ZZZZ');
 
   await ann.click('button:not([disabled]):has-text("Start Game")');
-  await Promise.all([ann, ben, cat].map((p) => p.waitForSelector('.scene3d')));
+  await Promise.all([ann, ben, cat].map((p) => p.waitForSelector('.table-scene')));
   await ann.waitForTimeout(3000);
   const started = Date.now();
 

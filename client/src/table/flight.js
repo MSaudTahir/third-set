@@ -27,8 +27,7 @@ export function turnFor(id, color) {
 function angleOf(el) {
   const slot = el.closest('.hand-slot');
   if (slot) return parseFloat(slot.style.transform.match(/rotate\((-?[\d.]+)deg/)?.[1]) || 0;
-  const zone = el.closest('.seat-zone');
-  const deg = zone ? parseFloat(zone.style.getPropertyValue('--srot')) || 0 : parseFloat(el.dataset.turn) || 0;
+  const deg = parseFloat(el.dataset.turn) || 0;
   return ((deg + 540) % 360) - 180;
 }
 
@@ -85,8 +84,8 @@ function stopGlides() { glides.forEach((g) => g.cancel()); glides = []; }
 
 function readZones() {
   const zones = new Map();
-  const plane = document.querySelector('.scene3d.iso .plane3d');
-  if (!plane) return zones; // only the flat camera is a plain scale, which is what this relies on
+  const plane = document.querySelector('.table-plane');
+  if (!plane) return zones;
   const s = Number(plane.dataset.scale);
   plane.querySelectorAll('[data-glide]').forEach((el) => {
     const r = el.getBoundingClientRect();
@@ -253,7 +252,7 @@ const BACKLOG = 2500; // past this much waiting, cards go straight to their plac
 let stageFreeAt = 0; // when the card now being shown off starts moving to its place
 
 function showOff(moves, { delay, mine, caption, dim, build, onStage }) {
-  const box = document.querySelector('.scene3d')?.getBoundingClientRect();
+  const box = document.querySelector('.table-scene')?.getBoundingClientRect();
   if (!box) return { next: delay, landed: delay };
   const w = Math.min(230, box.width * 0.46, box.height * 0.56 * ASPECT);
   const cx = box.left + box.width / 2;
@@ -340,7 +339,7 @@ function wholeStack(el) {
 }
 
 const centreOf = (el) => (el ? anchorSpot(el) : null);
-const plateOf = (pid) => document.querySelector(`.fs-plate[data-pid="${pid}"]`) || document.querySelector(`[data-anchor="hand-${pid}"]`);
+const plateOf = (pid) => document.querySelector(`.seat-plate[data-pid="${pid}"]`) || document.querySelector(`[data-anchor="hand-${pid}"]`);
 
 // What an action does as it is shown: a bill runs to whoever pays, a party pops, a refusal jolts.
 function takeEffect(play, ev, view) {
@@ -348,7 +347,7 @@ function takeEffect(play, ev, view) {
   const hit = play.targetId ? [play.targetId] : others;
   return (stage) => {
     if (play.action === 'birthday') { confetti(stage); sound('party'); }
-    if (play.action === 'jsn') { sound('no'); shake(document.querySelector('.scene3d'), { by: 7 }); return; }
+    if (play.action === 'jsn') { sound('no'); shake(document.querySelector('.table-scene'), { by: 7 }); return; }
     if (play.action === 'passGo') return;
     if (play.action === 'rent') sound('rent');
     const color = play.action === 'rent' && view.pending?.payload?.color;

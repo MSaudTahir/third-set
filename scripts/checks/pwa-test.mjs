@@ -80,14 +80,14 @@ await enter(ben, 'Ben');
 await ben.fill('#code-input', code);
 await ben.click('.join-row button');
 await page.click('text=Start Game');
-await page.waitForSelector('.scene3d');
+await page.waitForSelector('.table-scene');
 await page.evaluate(() => { window.__same = true; });
 const original = fs.readFileSync(SW);
 try {
   fs.appendFileSync(SW, '\n// a newer version');
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
   await page.waitForTimeout(2500);
-  check('update waits while a game is on', await page.evaluate(() => window.__same === true && !!document.querySelector('.scene3d')));
+  check('update waits while a game is on', await page.evaluate(() => window.__same === true && !!document.querySelector('.table-scene')));
   await page.evaluate(() => localStorage.removeItem('md-token'));
   await page.evaluate(() => window.__mdStore.getState().showHome([]));
   await page.waitForFunction(() => !window.__same, null, { timeout: 15000 });

@@ -31,7 +31,7 @@ export default function HowTo({ rules, onClose }) {
           {steps.map(([card, title, text]) => (
             <li key={title}><span className="howto-card"><CardFace card={card} /></span><div><strong>{title}</strong><p>{text}</p></div></li>
           ))}
-          <li className="howto-hands"><p>Tap a card twice to play it, or drag it to where it should go. Hold a card to see it up close.</p></li>
+          <li className="howto-hands"><p>Tap a card twice to play it, or drag it to where it should go. Hold a card to see it up close. Tap a name to see that player’s cards closer and what they did last turn.</p></li>
         </ol>
       </motion.div>
     </motion.div>

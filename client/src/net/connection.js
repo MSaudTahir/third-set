@@ -1,5 +1,6 @@
 import { ACTION_NAMES } from '../packs/active.js';
 import { loadPack, packReady, wait } from '../packs/index.js';
+import { addMoves } from '../game/lastTurn.js';
 import { addGame } from '../store/profile.js';
 import { useAppStore, waitingOn } from '../store/useAppStore.js';
 import { reducedMotion, snapshot } from '../table/flight.js';
@@ -7,6 +8,7 @@ import { onNudge, watchTouches } from './nudge.js';
 import { getDevice, onProfile } from './device.js';
 
 let ws = null;
+let table = null; // the practice table, while one is being played (see practice.js)
 let reconnectTimer = null;
 
 // By default the game server is whatever served this page, which is how `bun start` works. When the
@@ -23,12 +25,12 @@ function wsUrl() {
 }
 
 // Housekeeping: nobody is waiting for an answer to these.
-const QUIET = new Set(['reconnect', 'listRooms', 'saveProfile', 'forgetMe', 'clearGames', 'setPack', 'setRules', 'kick', 'nudge', 'here', 'react']);
+const QUIET = new Set(['reconnect', 'listRooms', 'saveProfile', 'forgetMe', 'clearGames', 'setPack', 'setRules', 'kick', 'nudge', 'here', 'react', 'addComputer']);
 
 // Returns whether it went out. Anything a player asked for is remembered until it is answered, so
 // the screen can show it is on its way and a second press of the same thing does nothing.
 export function send(msg) {
-  const open = !!ws && ws.readyState === WebSocket.OPEN;
+  const open = !!table || lineOpen();
   const quiet = QUIET.has(msg.type);
   const raw = JSON.stringify(msg);
   const store = useAppStore.getState();
@@ -46,8 +48,49 @@ export function send(msg) {
     setTimeout(() => { if (waitingOn(useAppStore.getState()) === sent) checkLine(); }, 4000);
     setTimeout(() => { if (useAppStore.getState().sent === sent) useAppStore.getState().setSent(null); }, 12000);
   }
-  ws.send(raw);
+  (table || ws).send(raw);
   return true;
+}
+
+const lineOpen = () => !!ws && ws.readyState === WebSocket.OPEN;
+// Losing the line is no matter at the practice table.
+const setLine = (up) => { if (!table) useAppStore.getState().setConnected(up); };
+
+/* ---------- practice ---------- */
+
+function hearTable(raw) {
+  const { type } = JSON.parse(raw);
+  if (type === 'lobby' || type === 'joined') return; // straight to the cards, and no seat to come back to on the server
+  if (type !== 'roomList') { take(raw); return; }
+  table = null;
+  const store = useAppStore.getState();
+  store.setSent(null);
+  leaving = false;
+  useAppStore.setState({ practice: false, connected: lineOpen() });
+  store.showHome([]);
+  if (lineOpen()) send({ type: 'listRooms' });
+}
+
+async function sitDown() {
+  const { openTable } = await import('./practice.js');
+  table = openTable(hearTable);
+  useAppStore.setState({ practice: true, connected: true });
+  return table;
+}
+
+// `count` computer players of that `level`, dealt straight away.
+export async function practise(how) {
+  if (table) return;
+  await sitDown();
+  send({ type: 'practise', ...how });
+}
+
+export async function resumePractice() {
+  if (table || localStorage.getItem('md-token') || useAppStore.getState().invited || !localStorage.getItem('md-practice')) return;
+  const { resumeTable } = await import('./practice.js');
+  if (resumeTable(await sitDown())) return;
+  table = null;
+  useAppStore.setState({ practice: false, connected: lineOpen() });
 }
 
 // Leaves the room, from the waiting room or in the middle of a game.
@@ -81,9 +124,9 @@ function handleGameEvents(view, before) {
       store.pushToast(`${name(ev.pid)} left the game`);
     } else if (ev.type === 'win') {
       const winner = playerName(view, ev.pid);
-      const others = view.players.filter((p) => p.id !== view.you).map((p) => p.name);
+      const others = view.players.filter((p) => p.id !== view.you && !store.bots.includes(p.id)).map((p) => p.name); // the computer is only practice
       store.setWinInfo({ name: winner });
-      store.updateProfile((p) => addGame(p, { won: ev.pid === view.you, winner, others, at: Date.now() }));
+      if (others.length) store.updateProfile((p) => addGame(p, { won: ev.pid === view.you, winner, others, at: Date.now() }));
     }
   }
 }
@@ -97,6 +140,8 @@ function hearIdle(idle) {
   setIdle({ since: now - idle.ago, nudged, dozing: idle.dozing });
   if (nudged?.pid === myPid && before?.nudged?.pid !== myPid) onNudge();
 }
+
+if (typeof window !== 'undefined') window.__mdSend = send; // for the scripted browser checks
 
 let loading = null; // a deck being fetched, with the messages waiting behind it
 const without = new Set(); // decks we stopped waiting for: the default deck stands in until they come
@@ -126,7 +171,12 @@ async function tableDeck(id) {
 function onMessage(raw) {
   lastHeard = Date.now();
   if (raw.data === 'pong') return;
-  const msg = JSON.parse(raw.data);
+  if (table && JSON.parse(raw.data).type !== 'profile') return; // the list of open games can wait
+  take(raw.data);
+}
+
+function take(raw) {
+  const msg = JSON.parse(raw);
   // Back in our seat only once the server has said where that is.
   if (msg.type !== 'profile' && msg.type !== 'joined' && !useAppStore.getState().connected) useAppStore.getState().setConnected(true);
   const pack = msg.pack || msg.view?.pack;
@@ -197,6 +247,7 @@ function handle(msg) {
       if (store.invited) { useAppStore.setState({ invited: '' }); store.pushToast('You are still in this game. Leave it to join another.'); }
       store.setPack(msg.view.pack);
       store.showGame(msg);
+      useAppStore.setState({ moves: addMoves(!before || msg.view.turnNo < before.turnNo ? {} : store.moves, msg.view) });
       if (msg.view.phase === 'playing') store.setWinInfo(null);
       hearIdle(msg.idle);
       handleGameEvents(msg.view, before);
@@ -227,7 +278,7 @@ function checkLine() {
     const dead = ws;
     ws = null; // its own close event is ignored from here on
     dead?.close();
-    useAppStore.getState().setConnected(false);
+    setLine(false);
     connect();
   }, PONG_WITHIN);
 }
@@ -251,7 +302,8 @@ export async function connect() {
   ws.addEventListener('open', () => {
     const token = localStorage.getItem('md-token');
     if (token) { send({ type: 'reconnect', token }); return; }
-    useAppStore.getState().setConnected(true);
+    if (table) return;
+    setLine(true);
     send({ type: 'listRooms' });
   });
 
@@ -260,7 +312,7 @@ export async function connect() {
   const mine = ws;
   ws.addEventListener('close', () => {
     if (ws !== mine) return;
-    useAppStore.getState().setConnected(false);
+    setLine(false);
     clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(connect, 1500);
   });

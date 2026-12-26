@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { HashRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useAppStore } from './store/useAppStore.js';
-import { connect } from './net/connection.js';
+import { connect, resumePractice } from './net/connection.js';
 import { packArt } from './packs/index.js';
 import HomeScreen from './screens/HomeScreen.jsx';
 import LobbyScreen from './screens/LobbyScreen.jsx';
@@ -83,7 +83,7 @@ function AnimatedRoutes() {
 }
 
 export default function App() {
-  useEffect(() => { connect(); }, []);
+  useEffect(() => { connect(); resumePractice(); }, []);
 
   return (
     <MotionConfig reducedMotion="user">

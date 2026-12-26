@@ -68,7 +68,8 @@ Every deck uses invented names and art: no real brands, films, games, teams, ban
 - Phone first (done): every opponent on screen in rows; tap a name to zoom in.
 - Played cards shown large on their way to the table (done).
 - Set progress for every player, uncovered card names, and clear moments (done).
-- `Table3D.jsx` and its styles split up by job (done).
+- A mat for every player, with all cards upright and the same size (done).
+- Practice against the computer (done).
 
 Done when: two, four and five players are playable at 375x812 with nothing clipped or overlapping.
 

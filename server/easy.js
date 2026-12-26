@@ -1,7 +1,7 @@
-// What the scripted opponent does next: takes one player's view of a game and returns the message
+// The easy computer player: takes one player's view of a game and returns the message
 // they would send, or null when there is nothing for them to do. It knows only what a player can
 // see. It plays every kind of card, and plays well enough to finish a game.
-import { canBeColor, cardById, COLORS, isProperty } from '../../shared/cards.js';
+import { canBeColor, cardById, COLORS, isProperty } from '../shared/cards.js';
 
 const size = (color) => COLORS[color].size;
 const full = (s) => s.cards.length >= size(s.color);
@@ -44,7 +44,7 @@ function bestColor(me, card) {
   return options.sort((a, b) => missing(a) - missing(b))[0];
 }
 
-export function decide(v) {
+export function easy(v) {
   const me = v.players.find((p) => p.id === v.you);
   if (!me || v.winner) return null;
   if (v.pending) return answer(v, me);

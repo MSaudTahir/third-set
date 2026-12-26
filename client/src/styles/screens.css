@@ -94,6 +94,9 @@
 .rule-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.86rem; }
 .seg.tiny { width: auto; margin-top: 0; }
 .seg.tiny button { padding: 4px 10px; font-size: 0.74rem; }
+.rival-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; font-size: 0.86rem; color: var(--ink-dim); }
+.rival-row > span { flex: 1; }
+.host-tag.bot { background: var(--well); color: var(--ink-dim); }
 .room-row-name.inline { flex-direction: row; align-items: center; gap: 0; }
 
 /* ================= the deck: every card, and your three ================= */

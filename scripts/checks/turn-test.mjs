@@ -78,6 +78,9 @@ for (let i = 0; i < 8; i++) {
       await desk.mouse.move(bank.x + bank.width / 2, bank.y + bank.height / 2, { steps: 10 });
       await desk.mouse.up();
       await desk.waitForTimeout(800);
+      // Banking an action card asks first.
+      const asks = await desk.evaluate(() => window.__mdStore.getState().targeting?.kind === 'bankConfirm');
+      if (asks) { await desk.click('.action-bar >> text=/^Bank/'); await desk.waitForTimeout(800); }
     }
   }
   console.log(`  played ${pick} -> plays left ${(await view(desk)).playsLeft}; bar: "${await bar(desk)}"`);

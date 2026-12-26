@@ -385,6 +385,11 @@ test('practice deals a table of computer players at once, and they play to the e
       ann.got.splice(0, ann.got.length - 3);
     }
     assert.equal(ann.last('view').view.phase, 'over', level);
+    // A computer player may still have been about to answer when the game was won.
+    assert.ok(waits.length <= 1);
+    const end = ann.last('view');
+    if (waits.length) step();
+    assert.equal(ann.last('view'), end, 'nobody moves once it is over');
     assert.equal(waits.length, 0);
     say(hub, ann, { type: 'rematch' });
     assert.equal(ann.last('view').view.phase, 'playing');

@@ -2,6 +2,7 @@
 // round it makes room before it has gone. Seen on a TV, by the player it happens to, and by the one who did it.
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
+import { cardById } from '../../shared/cards.js';
 import { rec, seat, table } from '../lib/replay.mjs';
 
 const URL = process.env.MD_URL || 'http://localhost:3400';
@@ -31,6 +32,11 @@ const PLAYS = {
   'take a whole set': () => { const s = dress((a, b, { set }) => { b.sets.unshift(set('brown', 2)); return ['dealBreaker']; }); return { s, go: [['p0', { type: 'dealBreaker', cardId: s.players[0].hand[0], targetId: 'p1', stackIndex: 0 }], 60, ['p1', accept]], moved: [...s.players[1].sets[0].cards], still: [s.players[1].sets[1].cards[0]] }; },
   'pay with a property': () => { const s = dress((a, b, { cash }) => { b.bank = []; return ['debtCollector']; }); const ids = [...s.players[1].sets[0].cards, s.players[1].sets[1].cards[0]]; return { s, go: [['p0', { type: 'debtCollector', cardId: s.players[0].hand[0], targetId: 'p1' }], 60, ['p1', { type: 'respond', action: 'pay', cardIds: ids }]], moved: ids, still: [s.players[1].sets[2].cards[0]] }; },
   'put down a property': () => { const s = dress((a, b, { take }) => take((c) => c.kind === 'property' && !c.wild && c.colors[0] === 'red', 1)); const id = s.players[0].hand[0]; return { s, go: [['p0', { type: 'property', cardId: id, color: 'red' }]], moved: [id], still: [], hand: true }; },
+  'a spare fills the gap a wild card leaves': () => {
+    const s = dress((a, b, { take, set }) => { a.sets = [set('red', 2), set('brown', 1), set('brown', 1)]; a.sets[1].cards.push(...take((c) => c.wild && c.colors !== 'any' && c.colors.includes('brown'), 1)); return []; });
+    const [, full, spare] = s.players[0].sets, id = full.cards[1];
+    return { s, go: [['p0', { type: 'move', cardId: id, color: cardById(id).colors.find((c) => c !== 'brown') }]], moved: [id, spare.cards[0]], still: [full.cards[0]] };
+  },
   'turn a wild card round': () => {
     const s = dress((a, b, { take }) => { a.sets[1].cards.push(...take((c) => c.wild && c.colors !== 'any' && c.colors.includes('green'), 1)); return []; });
     const id = s.players[0].sets[1].cards[1];
@@ -69,7 +75,7 @@ function judge(name, log, { moved, still, hand }) {
 
 async function run(what, eye) {
   const { s, go, ...rest } = PLAYS[what]();
-  if (rest.wild) { const to = (await import('../../shared/cards.js')).cardById(rest.moved[0]).colors.find((c) => c !== 'green'); go[0][1].color = to; }
+  if (rest.wild) { const to = cardById(rest.moved[0]).colors.find((c) => c !== 'green'); go[0][1].color = to; }
   const game = await seat(browser, URL, { ...EYES[eye], state: s });
   game.page.on('pageerror', (e) => fail(`${what}, ${eye}: ${e.message}`));
   const log = rec(game.page, [...rest.moved, ...rest.still], 5200);

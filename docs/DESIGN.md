@@ -122,6 +122,8 @@ Rules of `game.js`:
 - Property stacks: `sets` is an array of stacks. Adding a property of color X goes into the first
   stack of color X with `cards.length < size`, else creates a new stack. A stack is **full** when
   `cards.length === COLORS[color].size`. Extra cards of a color beyond a full set start a new stack.
+  When a full stack loses a card, one from that extra stack takes its place at once (it keeps its house and hotel),
+  so a player never has two unfinished stacks of one color.
 - Win check after every reduce: a player with 3 full stacks of **distinct** colors wins ->
   `phase='over'`, `winner=pid`.
 - Deck empty on draw -> shuffle discard into deck.

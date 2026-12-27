@@ -120,6 +120,39 @@ test('property stack overflow creates a new stack', () => {
   assert.equal(p.sets[1].cards.length, 1);
 });
 
+// A finished set of two browns, one of them wild, with a third brown lying spare beside it.
+function brownsAndSpare() {
+  const s = createGame(makePlayers(2), 5);
+  const deck = buildDeck();
+  const [a, b] = deck.filter((id) => { const c = cardById(id); return c.kind === 'property' && !c.wild && c.colors[0] === 'brown'; });
+  const wild = deck.find((id) => { const c = cardById(id); return c.wild && c.colors !== 'any' && c.colors.includes('brown'); });
+  const me = s.players.find((p) => p.id === s.turn), other = s.players.find((p) => p.id !== s.turn);
+  me.sets = [{ color: 'brown', cards: [a, wild], house: null, hotel: null }, { color: 'brown', cards: [b], house: null, hotel: null }];
+  return { s, me, other, a, b, wild, turned: cardById(wild).colors.find((c) => c !== 'brown') };
+}
+
+test('moving a wild out of a finished set lets the spare card take its place', () => {
+  const { s, me, a, b, wild, turned } = brownsAndSpare();
+  me.sets[0].house = 'h';
+  const after = reduce(s, me.id, { type: 'move', cardId: wild, color: turned });
+  const mine = after.players.find((p) => p.id === me.id);
+  assert.deepEqual(mine.sets.map((x) => [x.color, x.cards, x.house]), [['brown', [a, b], 'h'], [turned, [wild], null]]);
+  assert.deepEqual(after.events.filter((e) => e.type === 'cardsMoved').map((e) => [e.cardIds, e.to.color]), [[[wild], turned], [[b], 'brown']]);
+  assert.equal('refills' in after, false);
+  // and taking it back puts both where they were
+  assert.deepEqual(reduce(after, me.id, { type: 'undo' }).players.find((p) => p.id === me.id).sets, me.sets);
+});
+
+test('a spare that is itself paid away is not said to have moved up', () => {
+  const { s, me, other, a, b, wild } = brownsAndSpare();
+  me.bank = [];
+  s.turn = other.id;
+  s.pending = { type: 'debtCollector', actor: other.id, amount: 5, payload: {}, targets: { [me.id]: { jsnCount: 0, status: 'waiting' } } };
+  const after = reduce(s, me.id, { type: 'respond', action: 'pay', cardIds: [a, b, wild] });
+  assert.deepEqual(after.players.find((p) => p.id === me.id).sets, []);
+  assert.equal(after.events.filter((e) => e.type === 'cardsMoved').length, 1);
+});
+
 test('win with 3 distinct full-color sets', () => {
   let state = createGame(makePlayers(2), 6);
   const pid = state.turn;

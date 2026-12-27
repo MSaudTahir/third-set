@@ -31,7 +31,9 @@ function take(p, id) {
   const at = p.bank.indexOf(id);
   if (at >= 0) { p.bank.splice(at, 1); return null; }
   const s = p.sets.find((x) => x.cards.includes(id));
+  const spare = isFull(s) && p.sets.find((x) => x !== s && x.color === s.color && !isFull(x)); // fills the gap, as in game.js
   s.cards = s.cards.filter((c) => c !== id);
+  if (spare) { s.cards.push(spare.cards.pop()); if (!spare.cards.length) p.sets = p.sets.filter((x) => x !== spare); }
   if (!isFull(s)) { p.bank.push(...[s.house, s.hotel].filter(Boolean)); s.house = s.hotel = null; }
   if (!s.cards.length) p.sets = p.sets.filter((x) => x !== s);
   return s.color;

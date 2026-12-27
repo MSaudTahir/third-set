@@ -89,14 +89,22 @@ function addPropertyToPlayer(player, color, cardId) {
 }
 
 // Removes a single property card from wherever it lives in a player's sets.
-// If the stack becomes empty, it is removed. If the stack drops below full,
-// any house/hotel on it fall to the player's bank.
+// If the stack becomes empty, it is removed. A finished set that loses a card takes one from the
+// spare pile of its colour, if there is one, so a colour never has two unfinished stacks. If the
+// stack drops below full all the same, any house/hotel on it fall to the player's bank.
 function removePropertyFromPlayer(state, player, cardId) {
   for (const stack of player.sets) {
     const idx = stack.cards.indexOf(cardId);
     if (idx !== -1) {
       stack.cards.splice(idx, 1);
       const wasFull = stack.cards.length + 1 >= COLORS[stack.color].size;
+      const spare = wasFull && player.sets.find((s) => s !== stack && s.color === stack.color && !stackFull(s.color, s));
+      if (spare) {
+        const id = spare.cards.pop();
+        stack.cards.push(id);
+        if (!spare.cards.length) player.sets = player.sets.filter((s) => s !== spare);
+        (state.refills ||= []).push({ pid: player.id, id, color: stack.color });
+      }
       const isFullNow = stackFull(stack.color, stack);
       if (wasFull && !isFullNow) {
         if (stack.house) { player.bank.push(stack.house); stack.house = null; }
@@ -777,6 +785,16 @@ function handleUndo(state, pid) {
   pushLog(state, `${player.name} took back ${cardName(state, undo.cardId)}.`, pid, 'info');
 }
 
+// Says which spare cards filled a gap, once everything else has moved: one that was itself given away
+// in the same go has its own event already.
+function tellRefills(state) {
+  const told = (state.refills || []).filter(({ pid, id, color }) => findStackWithCard(findPlayer(state, pid), id)?.color === color)
+    .map(({ pid, id, color }) => ({ type: 'cardsMoved', cardIds: [id], from: { pid, zone: 'property' }, to: { pid, zone: 'property', color } }));
+  delete state.refills;
+  const end = state.events.findIndex((e) => e.type === 'win');
+  state.events.splice(end < 0 ? state.events.length : end, 0, ...told);
+}
+
 // --- main reducer -------------------------------------------------------------
 
 const HANDLERS = {
@@ -813,6 +831,7 @@ export function reduce(stateIn, pid, msg) {
   const handler = HANDLERS[msg.type];
   if (!handler) throw new Error(`Unknown message type: ${msg.type}`);
   handler(state, pid, msg);
+  tellRefills(state);
   if (UNDOABLE.has(msg.type) && state.phase === 'playing') rememberUndo(state, stateIn, pid, msg);
   else state.undo = null;
   return state;

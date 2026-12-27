@@ -115,6 +115,7 @@ body.dragging-card { cursor: grabbing; }
 }
 @keyframes coachIn { from { opacity: 0; transform: translateY(8px); } }
 .hand-slot.hinted .card { outline: 3px solid var(--gold-2); outline-offset: 2px; animation: tglow 1.2s ease-in-out infinite; }
+.hand-slot.hinted:not(.armed) .hand-lift { transform: translateY(-14px); }
 .c3.targetable.hinted { outline: 7px solid #fff; }
 .pick-tile.hinted { outline: 4px solid var(--gold-2); outline-offset: 2px; animation: tglow 1.2s ease-in-out infinite; }
 .btn.end-turn.hinted:not(:disabled) { animation: endpulse 1.1s ease-in-out infinite; }

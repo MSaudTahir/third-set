@@ -10,7 +10,7 @@ export default function HandRoom({ view, me, text, big, onTable }) {
   useLayoutEffect(() => {
     if (!big) return undefined;
     const { style } = document.documentElement;
-    const fit = () => style.setProperty('--card-w', `${Math.round(Math.min(innerWidth * 0.56, innerHeight * 0.36, 260))}px`);
+    const fit = () => style.setProperty('--card-w', `${Math.round(Math.min(innerWidth * 0.44, innerHeight * 0.36, 240))}px`);
     const again = () => window.dispatchEvent(new Event('resize'));
     window.addEventListener('resize', fit, true); // before the hand hears of it
     again();

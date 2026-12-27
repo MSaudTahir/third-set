@@ -1,4 +1,5 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/trains.js';
 import { arrows, cloud, eyes, flame, smile, spark, wheel } from './bits.js';
 
 const track = 'n 9 15 0;r -66 42 8 9 1 N-;/;r -68 40 136 5 1 S';
@@ -6,7 +7,8 @@ const steam = (x, y) => `g ripple;${cloud(x, y, 0.6)};${cloud(x - 18, y - 12, 0.
 const spoked = (x, y, r, c = 'R') => `c ${x} ${y} ${r} ${c};a 3 ${x} ${y};l M${x} ${y - r + 3} V${y + r - 3} K 2.4;/;c ${x} ${y} ${r * 0.28} Y`;
 
 export default deck({
-  font: 'slab', frame: 'strip', meter: 'cols', badge: 'bolt', lit: '#f6b73c', night: '#1d2a3f',
+  look,
+  font: 'slab', badge: 'bolt', lit: '#f6b73c', night: '#1d2a3f',
   colours: { W: '#fbf3e0' },
   table: ['Station Yard', '#7b8a6c', '#5b6b52', '#2f3b30', '#a0522f', '#4a2418'],
   board: {
@@ -20,14 +22,9 @@ export default deck({
     far: ['p M-90 0 L-20 -90 L20 -50 L50 -80 L100 0 Z B-', 'c 0 -190 24 W-', 'p M-90 0 Q-20 -70 90 0 Z G-'],
     near: ['r -50 -60 70 44 3 R-;r -44 -52 16 16 2 Y-;r -20 -52 16 16 2 Y-;r 4 -52 12 16 2 Y-;c -30 -10 10 K-;c 6 -10 10 K-', 'r -46 -44 70 28 10 G-;r -46 -76 30 60 3 G-;r 6 -66 12 24 0 K-;c -26 -10 11 K-;c 2 -10 11 K-;c 20 -8 8 K-', 'r -3 -90 6 90 0 S-;r -22 -92 44 9 0 R-;c 0 -104 9 L-', 'r -30 -50 60 50 0 N-;p M-40 -50 L0 -76 L40 -50 Z R-;c 0 -58 7 W-;r -10 -26 20 26 0 Y-'],
   },
-  texture: 'n 14 16 0;r -4 86 7 30 1 T-;/;l M-10 92 H210 M-10 110 H210 T 4',
   sign: 'r -5 48 10 26 0 K;r -62 -55 124 110 5 K;r -57 -50 114 100 3 D;c -40 -46 0 K;p M-22 -55 Q0 -72 22 -55 Z K;c 0 -60 3 Y',
   coin: 'p M-21 -12 H21 V12 H-21 Z F;l M-13 -12 V12 N 2;c 13 -6 2.6 N-;x 4 5 13 R 1',
   wild: `p M-32 44 Q-32 16 0 16 Q32 16 32 44 Z B;l M0 20 V42 Y 2;c -6 28 2 Y-;c 6 28 2 Y-;c 0 -4 20 F;p M-24 -18 H24 L20 -36 H-20 Z B;r -26 -20 52 7 3 K;r -7 -32 14 9 2 Y;${eyes(0, -5, 7, 2.4)};p M-13 6 Q-6 0 0 4 Q6 0 13 6 Q6 11 0 8 Q-6 11 -13 6 Z N;g swing 34 40;o M28 34 L42 14 B 7;r 36 -10 14 18 3 G;c 43 -1 4 Y;/`,
-  marks: [
-    'r -14 -7 28 12 1 T-;c -8 9 4 T-;c 8 9 4 T-', 'p M-15 11 L-4 -11 L2 -1 L7 -7 L15 11 Z T-', 'p M-10 -6 H7 V6 Q7 11 2 11 H-5 Q-10 11 -10 6 Z T-;l M8 -3 q7 1 0 8 T 3', 'l M-9 12 L6 -6 T 4;r -3 -14 17 9 2 T-', 'p M-12 10 V-2 H2 V-10 H12 V10 Z T-;r -10 -13 6 9 1 T-',
-    'c 0 0 13 T~;l M0 0 V-8 M0 0 L6 4 T 3', 'p M-14 12 V-2 A14 13 0 0 1 14 -2 V12 H7 V0 A7 7 0 0 0 -7 0 V12 Z T-', 'p M-14 8 Q-10 -8 8 -8 Q14 -6 14 8 Z T-', 'p M-13 -4 L0 -13 L13 -4 V12 H-13 Z T-', 'r -7 -14 14 28 6 T~;c 0 -6 4 T-;c 0 6 4 T-',
-  ],
   pictures: {
     'Log Wagon': `${track};r -56 18 112 9 2 D;l M-50 18 V-14 M50 18 V-14 M0 18 V-14 K 4;n 4 24 0;c -36 8 11 N;c -36 8 5 F-;/;n 3 24 0;c -24 -10 11 N;c -24 -10 5 F-;/;n 2 24 0;c -12 -28 11 N;c -12 -28 5 F-;/;${wheel(-38, 32, 9)};${wheel(-16, 32, 9)};${wheel(16, 32, 9)};${wheel(38, 32, 9)}`,
     'Coal Truck': `${track};p M-42 -10 Q-30 -26 -18 -22 Q-8 -38 8 -30 Q22 -34 28 -20 Q40 -22 44 -10 Z K;p M-20 -20 l6 -5 l5 6 Z D-;p M6 -24 l7 -4 l4 7 Z D-;p M-52 -12 H52 L46 24 H-46 Z O;l M-28 -10 L-26 22 M0 -10 V22 M28 -10 L26 22 N 4;x 13 12 0 K .;${wheel(-28, 32, 10)};${wheel(28, 32, 10)};c -54 16 3 S;c 54 16 3 S`,

@@ -1,7 +1,7 @@
 // The home screen: every tab fits every window without scrolling, a first visit asks for a name, and
 // playing without one asks again. Also spins the hand and checks the cards stay under the finger.
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost, toJoin } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
@@ -46,13 +46,28 @@ await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     });
     check(`${name}: ${tab} fits`, !bad.length, bad.join(', '));
   }
+  // A phone's screens behind the two buttons: the whole panel in sight, and Back goes back.
+  if (Math.min(width, height) < 480) {
+    await page.click('[data-tab=play]');
+    for (const [way, go] of [['host', toHost], ['join', toJoin]]) {
+      await go(page);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${OUT}/home-${name}-${way}.png` });
+      const over = await page.evaluate(() => { const el = document.querySelector('.play-screen > .scroll-y'); return el.scrollHeight - el.clientHeight; });
+      check(`${name}: the ${way} screen fits`, over <= 1, `${over}px over`);
+      await page.click('.play-screen [aria-label=Back]');
+      await page.waitForSelector('.go-row');
+    }
+    const w = await page.evaluate(() => document.querySelector('.home-fave .card').offsetWidth / innerWidth);
+    check(`${name}: the three cards are big enough to read`, height < width || w > 0.25, w.toFixed(2));
+  }
   await page.context().close();
 }));
 
 const host = await open({ width: 393, height: 852 }, { isMobile: true, hasTouch: true });
 await host.waitForSelector('#name-input');
 await host.click('.name-close');
-await host.click('text=Host a game');
+await toHost(host); await host.click('text=Host a game');
 await host.fill('#name-input', 'Ann');
 await host.click('[aria-label=owl]');
 await host.click('text=Play as Ann');
@@ -65,7 +80,7 @@ await guest.click('.join-row button');
 check('Join with no code points at the box', await guest.evaluate(() => document.activeElement.id === 'code-input'));
 await guest.waitForSelector('.room-rows .room-row');
 await guest.screenshot({ path: `${OUT}/home-open-game.png` });
-await guest.fill('#code-input', code.toLowerCase());
+await toJoin(guest); await guest.fill('#code-input', code.toLowerCase());
 await guest.click('.join-row button');
 await guest.waitForSelector('.lobby-screen .avatar');
 await host.screenshot({ path: `${OUT}/home-lobby.png` });

@@ -3,7 +3,7 @@
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
 import { decide } from '../../server/brain.js';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost, toJoin } from '../lib/enter.mjs';
 
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
@@ -21,19 +21,19 @@ async function run(size, w, h) {
   const store = (p, fn, arg) => p.evaluate(`(${fn})(window.__mdStore.getState(), ${JSON.stringify(arg ?? null)})`);
   const shot = (p, name) => p.screenshot({ path: `${OUT}/comfort-${size}-${name}.png` });
   const ann = await open('Ann');
-  await ann.click('.how-btn');
+  await ann.click('.help-btn'); await ann.click('.how-btn');
   await ann.waitForSelector('.howto-sheet');
   await ann.waitForTimeout(400);
   await shot(ann, 'help');
   const cut = await ann.evaluate(() => { const r = document.querySelector('.howto-sheet').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; });
   check(`${size}: how to play fits the screen`, cut);
   await ann.keyboard.press('Escape');
-  await ann.click('text=Code only');
+  await toHost(ann); await ann.click('text=Code only');
   await ann.click('text=Host a game');
   await ann.waitForFunction(() => window.__mdStore.getState().lobby);
   const code = await store(ann, (s) => s.lobby.roomId);
   const ben = await open('Ben'), cat = await open('Cat');
-  for (const p of [ben, cat]) { await p.fill('#code-input', code); await p.click('.join-row button'); await p.waitForFunction(() => window.__mdStore.getState().lobby); }
+  for (const p of [ben, cat]) { await toJoin(p); await p.fill('#code-input', code); await p.click('.join-row button'); await p.waitForFunction(() => window.__mdStore.getState().lobby); }
   await ann.click('button:not([disabled]):has-text("Start Game")');
   await ann.waitForSelector('.turn-banner', { state: 'attached', timeout: 4000 });
   check(`${size}: the table says it is your turn`, true);
@@ -78,7 +78,7 @@ async function run(size, w, h) {
   check(`${size}: the rest play on`, await store(cat, (s) => s.view.turn === s.view.you && s.view.phase === 'playing'));
   await cat.waitForTimeout(900);
   await shot(cat, 'after-leaving');
-  await ben.fill('#code-input', code); await ben.click('.join-row button');
+  await toJoin(ben); await ben.fill('#code-input', code); await ben.click('.join-row button');
   await ben.waitForTimeout(400);
   check(`${size}: leaving is final while it runs`, await ben.locator('.home-screen').count() === 1);
   await leave(cat);
@@ -117,10 +117,10 @@ async function again() {
   const say = (p, msg) => p.evaluate((m) => window.__ws.send(JSON.stringify(m)), msg);
   const view = (p) => p.evaluate(() => window.__mdStore.getState().view);
   const [a, b] = [await seat('Ann'), await seat('Ben')];
-  await a.click('text=Code only'); await a.click('text=Host a game');
+  await toHost(a); await a.click('text=Code only'); await a.click('text=Host a game');
   await a.waitForFunction(() => window.__mdStore.getState().lobby);
   await say(a, { type: 'setRules', setsToWin: 1 });
-  await b.fill('#code-input', await a.evaluate(() => window.__mdStore.getState().lobby.roomId)); await b.click('.join-row button');
+  await toJoin(b); await b.fill('#code-input', await a.evaluate(() => window.__mdStore.getState().lobby.roomId)); await b.click('.join-row button');
   await a.click('button:not([disabled]):has-text("Start Game")');
   for (const p of [a, b]) await p.waitForFunction(() => window.__mdStore.getState().view);
   for (let i = 0; i < 250 && (await view(a)).phase !== 'over'; i++) {

@@ -1,7 +1,7 @@
 // Renders a fabricated table state (the client draws whatever view it holds) so the House card on
 // a stack, the orientation of a two-colour wild, and the stack glow can all be checked exactly.
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost, toJoin } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = '.check-output';
@@ -14,12 +14,12 @@ const bob = await ctx2.newPage();
 
 await desk.goto(URL, { waitUntil: 'networkidle' });
 await enter(desk, 'Alice');
-await desk.click('text=Host a game');
+await toHost(desk); await desk.click('text=Host a game');
 await desk.waitForTimeout(450);
 const code = (await desk.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 await bob.goto(URL, { waitUntil: 'networkidle' });
 await enter(bob, 'Bob');
-await bob.fill('#code-input', code);
+await toJoin(bob); await bob.fill('#code-input', code);
 await bob.click('.join-row button');
 await bob.waitForTimeout(300);
 await desk.click('text=Start Game');
@@ -103,7 +103,7 @@ const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, d
 const ph = await ctx3.newPage();
 await ph.goto(URL, { waitUntil: 'networkidle' });
 await enter(ph, 'Cara');
-await ph.fill('#code-input', code);
+await toJoin(ph); await ph.fill('#code-input', code);
 await ph.click('.join-row button');
 await ph.waitForTimeout(600);
 const joined = await ph.evaluate(() => !!window.__mdStore.getState().view);

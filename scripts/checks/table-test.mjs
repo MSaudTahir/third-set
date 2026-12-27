@@ -3,7 +3,7 @@
 // is dressed with a made-up mid-game view.
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost } from '../lib/enter.mjs';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
 const browser = await chromium.launch({ executablePath: chromePath(), headless: true });
@@ -17,7 +17,7 @@ async function run([label, width, height]) {
   p.on('pageerror', (e) => { failed++; console.log('page error', e.message); });
   await p.goto(URL);
   await enter(p, 'Ann');
-  await p.click('.vis-seg >> text=Computer');
+  await toHost(p); await p.click('.vis-seg >> text=Computer');
   await p.click('.rival-row button:text-is("4")');
   await p.click('text=Play the computer');
   await p.waitForSelector('.table-scene');

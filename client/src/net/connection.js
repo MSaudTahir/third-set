@@ -3,7 +3,7 @@ import { loadPack, packReady, wait } from '../packs/index.js';
 import { addMoves } from '../game/lastTurn.js';
 import { addGame } from '../store/profile.js';
 import { useAppStore, waitingOn } from '../store/useAppStore.js';
-import { reducedMotion, snapshot } from '../table/flight.js';
+import { reducedMotion, snapshot, flightsLeft } from '../table/flight.js';
 import { onNudge, watchTouches } from './nudge.js';
 import { getDevice, onProfile } from './device.js';
 
@@ -194,7 +194,31 @@ function take(raw) {
   mine.finally(() => { if (loading === mine) loading = null; });
 }
 
+// A shared screen has nobody waiting to play on it, so it finishes showing one move before it lays out
+// the next. It never falls far behind: with several waiting it goes straight through them.
+const MOST_WAITING = 3;
+let waiting = [];
+let nextUp = null;
 function handle(msg) {
+  const { view } = useAppStore.getState();
+  if (!view || view.you || msg.type === 'roomList' || msg.type === 'roomClosed') {
+    clearTimeout(nextUp);
+    nextUp = null;
+    waiting = [];
+    apply(msg);
+    return;
+  }
+  waiting.push(msg);
+  if (!nextUp || waiting.length > MOST_WAITING) { clearTimeout(nextUp); nextUp = setTimeout(showNext, waiting.length > MOST_WAITING ? 0 : flightsLeft()); }
+}
+// One at a time, each in a turn of its own, so that every one is drawn.
+function showNext() {
+  nextUp = null;
+  if (waiting.length) apply(waiting.shift());
+  if (waiting.length) nextUp = setTimeout(showNext, waiting.length > MOST_WAITING ? 0 : flightsLeft());
+}
+
+function apply(msg) {
   const store = useAppStore.getState();
   if (store.rejoining && !NOT_YET.has(msg.type)) useAppStore.setState({ rejoining: false });
 

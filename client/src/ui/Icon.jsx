@@ -34,6 +34,12 @@ const PATHS = {
   mute: <><path d="M4 9.5v5h3.5l5 4.5V5l-5 4.5z" fill="currentColor" /><path d="m16.5 9.5 5 5M21.5 9.5l-5 5" /></>,
   computer: <><rect x="4" y="7.5" width="16" height="12.5" rx="3.5" {...T} /><path d="M12 7.5V4M9 16.2h6" /><path d="M8.8 11.8h.01M15.2 11.8h.01" strokeWidth="3.4" /><circle cx="12" cy="3.2" r="1" fill="currentColor" /></>,
   tv: <><rect x="2.5" y="4.5" width="19" height="12.5" rx="2.6" {...T} /><path d="M8 20.5h8M12 17v3.5" /><path d="M7 8.5h3v4.5H7zM11.5 8.5h3v4.5h-3z" fill="currentColor" stroke="none" /></>,
+  expand: <><path d="M4 9.5V4h5.5M20 14.5V20h-5.5M14.5 4H20v5.5M9.5 20H4v-5.5" /></>,
+  shrink: <><path d="M9.5 4v5.5H4M14.5 20v-5.5H20M20 9.5h-5.5V4M4 14.5h5.5V20" /></>,
+  people: <><circle cx="8.5" cy="8" r="3.8" {...T} /><path d="M2 20.5q0-6.5 6.5-6.5t6.5 6.5z" {...T} /><path d="M15 4.6a3.6 3.6 0 0 1 0 6.8M17.6 14.4q4.4 1 4.4 6.1h-3" /></>,
+  bulb: <><path d="M9 17.5c0-2.6-3-3.6-3-8a6 6 0 0 1 12 0c0 4.4-3 5.4-3 8z" {...T} /><path d="M9.5 21h5" /><path d="M10 10.5 12 13l2-2.5" /></>,
+  book: <><path d="M12 6.5C9.5 4.5 6 4.3 3 5v13.5c3-.7 6.500-.5 9 1.500 2.500-2 6-2.200 9-1.500V5c-3-.7-6.500-.5-9 1.500z" {...T} /><path d="M12 6.500V20" /></>,
+  help: <><circle cx="12" cy="12" r="9" {...T} /><path d="M9.3 9.4a2.8 2.8 0 1 1 4.2 2.4q-1.5.8-1.5 2.1" /><path d="M12 17h.01" strokeWidth="3" /></>,
   dot: <><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></>,
 };
 

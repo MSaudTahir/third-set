@@ -1,11 +1,13 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/food.js';
 import { arrows, eyes, flame, smile, spark, wheels } from './bits.js';
 
 const steam = (x, y) => `g ripple;l M${x - 10} ${y} q-6 -8 0 -16 M${x + 2} ${y} q-6 -8 0 -16 M${x + 14} ${y} q-6 -8 0 -16 W 3.6;/`;
 const cookie = (x, y, k = 1) => `t ${x} ${y} 0 ${k};c 0 0 17 F;c -6 -6 3 N-;c 6 -4 3.4 N-;c -3 6 3.2 N-;c 8 7 2.4 N-;/`;
 
 export default deck({
-  font: 'round', frame: 'plate', meter: 'pips', badge: 'disc', lit: '#ffb238', night: '#43283a',
+  look,
+  font: 'round', badge: 'disc', lit: '#ffb238', night: '#43283a',
   colours: { W: '#fffaf0', K: '#2a1a22' },
   table: ['Dinner Table', '#7fb7a4', '#5b9785', '#2f5a52', '#d3a873', '#7a5133'],
   board: {
@@ -19,14 +21,9 @@ export default deck({
     far: ['r -50 -90 100 90 4 N-;r -40 -76 34 30 2 Y-;r 6 -76 34 30 2 Y-', 'r -40 -130 80 130 3 D-;r -28 -110 56 40 2 O-', 'p M-56 0 V-70 H56 V0 Z P-;c 0 -36 20 Y-'],
     near: ['r -46 -60 92 60 0 F-;n 5 20 0;p M-50 -76 h20 v16 q-10 10 -20 0 Z R-;/;r -34 -40 68 22 2 D-', 'l M0 0 V-46 N- 6;p M-44 -46 H44 L0 -92 Z O-;r -40 -4 80 4 0 N-', 'r -30 -40 60 40 3 W-;p M-34 -40 Q-34 -70 0 -70 Q34 -70 34 -40 Z M-;c 0 -74 6 R-'],
   },
-  texture: 'n 6 38 0;n 6 0 38;l M6 8 q6 -6 12 0 t12 0 T- 2.6;/;/',
   sign: 'r -62 -55 124 110 6 N;r -56 -49 112 98 3 D;p M-10 -55 V-64 H10 V-55 Z S;l M-46 55 L-54 70 M46 55 L54 70 N 6',
   coin: cookie(0, 0, 1.1),
   wild: `p M-32 42 Q-32 14 0 14 Q32 14 32 42 Z W;c -6 28 2 K-;c 6 28 2 K-;c 0 -4 21 F;p M-22 -14 H22 L26 -30 Q34 -48 14 -48 Q0 -58 -14 -48 Q-34 -48 -26 -30 Z W;l M-20 -20 H20 S 2.4;${eyes(0, -6, 8, 2.6)};p M-14 4 Q-7 -2 0 2 Q7 -2 14 4 Q7 10 0 6 Q-7 10 -14 4 Z N;p M-9 15 L0 22 L9 15 L7 26 L0 22 L-7 26 Z R`,
-  marks: [
-    'p M-14 8 Q-14 -8 0 -8 Q14 -8 14 8 Z T-', 'p M-8 -10 H8 L5 13 H-5 Z T-;l M2 -10 L6 -15 T 2.6', 'c 0 0 7 T-;p M-7 0 L-15 -6 V6 Z T-;p M7 0 L15 -6 V6 Z T-', 'p M-14 7 A14 14 0 0 1 14 7 Z T-', 'p M-10 -8 Q-8 10 12 12 Q4 -2 2 -10 Q-4 -14 -10 -8 Z T-;l M-4 -11 q0 -4 4 -4 T 2.6',
-    'c 0 0 6 T-;p M-13 3 Q-15 -12 0 -13 Q15 -12 13 2 Q10 14 -2 12 Q-12 12 -13 3 Z T~', 'p M-12 12 Q-14 -10 12 -12 Q14 10 -12 12 Z T-', 'p M-14 0 Q-4 -11 7 0 Q-4 11 -14 0 Z T-;p M6 0 L14 -7 V7 Z T-', 'l M-7 -13 V-4 Q-7 0 -4 0 V13 M-1 -13 V-4 Q-1 0 -4 0 M7 13 V-13 Q13 -8 11 2 H7 T 2.4', 'r -12 -3 20 12 3 T-;l M8 2 H15 T 3.6;r -13 -7 22 3 1 T-',
-  ],
   pictures: {
     'Crusty Loaf': `${steam(0, -30)};p M-52 26 Q-58 -8 -34 -12 Q0 -30 34 -12 Q58 -8 52 26 Q0 36 -52 26 Z O;l M-26 -10 L-14 12 M-4 -16 L8 8 M18 -14 L30 10 F 6;r -58 28 116 9 4 N`,
     'Cinnamon Roll': 'e 0 38 50 9 W;c 0 0 38 F;g turn 0 0;l M2 0 q8 -8 -2 -13 q-18 -2 -17 15 q4 18 24 14 q20 -8 14 -28 q-10 -18 -30 -14 N 5;/;p M-34 -10 Q-20 -40 6 -38 Q34 -32 36 -8 q-5 10 -10 0 q-6 -10 -12 2 q-6 14 -12 0 q-6 -12 -12 2 q-6 8 -12 -4 q-6 -6 -18 -2 Z W',

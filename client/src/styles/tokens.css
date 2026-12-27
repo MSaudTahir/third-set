@@ -47,7 +47,7 @@
 
   --card-w: 124px;
   --card-h: calc(var(--card-w) * 1.42);
-  --card-r: 7px;
+  --card-r: 5.2% / 3.7%; /* one corner for every card: a share of its size, so a big one and a small one look alike */
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

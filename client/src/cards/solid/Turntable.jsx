@@ -6,8 +6,8 @@ const clamp = (v) => Math.max(-TILT, Math.min(TILT, v));
 
 // Holds something solid and turns it: drag, flick, or the arrow keys. `turnTo(yaw, pitch)` moves it
 // by code. Angles are written straight to the element, so a drag never re-renders the drawing.
-// It rests at `rest`; `from` is where it starts, so it can swing into view.
-export default forwardRef(function Turntable({ children, className = '', label, rest = [0, 0], from = rest }, ref) {
+// `onTap` is for a press that did not turn it. It rests at `rest`; `from` is where it starts, so it can swing into view.
+export default forwardRef(function Turntable({ children, className = '', label, rest = [0, 0], from = rest, onTap }, ref) {
   const el = useRef(null);
   const m = useRef(null);
   m.current ||= { yaw: from[0], pitch: from[1], vy: 0, vp: 0, to: rest, drag: null, raf: 0 };
@@ -59,7 +59,7 @@ export default forwardRef(function Turntable({ children, className = '', label, 
   function onPointerDown(e) {
     if (e.button) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    Object.assign(m.current, { to: null, vy: 0, vp: 0, drag: { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } });
+    Object.assign(m.current, { to: null, vy: 0, vp: 0, drag: { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, x0: e.clientX, y0: e.clientY, t0: e.timeStamp } });
   }
   function onPointerMove(e) {
     const s = m.current;
@@ -75,10 +75,13 @@ export default forwardRef(function Turntable({ children, className = '', label, 
     const s = m.current;
     if (s.drag?.id !== e.pointerId) return;
     const held = e.timeStamp - s.drag.t > 80; // stopped before letting go
+    const tapped = onTap && e.type === 'pointerup' && Math.hypot(e.clientX - s.drag.x0, e.clientY - s.drag.y0) < 7 && e.timeStamp - s.drag.t0 < 500;
     s.drag = null;
+    if (tapped) { onTap(); return; }
     if (held || reducedMotion()) { s.vy = 0; s.vp = 0; } else go();
   }
   function onKeyDown(e) {
+    if (onTap && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onTap(); return; }
     const by = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, 15], ArrowDown: [0, -15] }[e.key];
     if (!by) return;
     e.preventDefault();
@@ -94,7 +97,7 @@ export default forwardRef(function Turntable({ children, className = '', label, 
       className={`turntable ${className}`}
       style={{ '--yaw': `${from[0]}deg`, '--pitch': `${from[1]}deg`, '--sheen': '50%' }}
       tabIndex={0}
-      role="img"
+      role={onTap ? 'button' : 'img'}
       aria-label={`${label}. Drag, or use the arrow keys, to turn it.`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

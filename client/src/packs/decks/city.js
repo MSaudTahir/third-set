@@ -1,4 +1,5 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/city.js';
 import { arrows, cloud, eyes, smile, spark, wheel } from './bits.js';
 
 const road = 'r -66 40 132 12 0 D;l M-56 46 H-40 M-22 46 H-6 M12 46 H28 M44 46 H58 W- 2.4';
@@ -11,7 +12,8 @@ const lit = (x, y, across, down, dx, dy, w = 6, h = 7, c = 'Y-') => `n ${across}
 const track = 'n 9 15 0;r -66 42 8 9 1 N-;/;r -68 40 136 5 1 S';
 
 export default deck({
-  font: 'plain', frame: 'plate', meter: 'cols', badge: 'shield', lit: '#f2b63c', night: '#1f3140',
+  look,
+  font: 'plain', badge: 'shield', lit: '#f2b63c', night: '#1f3140',
   colours: { W: '#fdf7e8' },
   table: ['Town Square', '#8fae8a', '#6b9172', '#37564a', '#d9cdb4', '#8d7f68'],
   board: {
@@ -25,14 +27,9 @@ export default deck({
     far: [`r -28 -170 56 170 0 B-;${lit(-20, -160, 3, 8, 16, 19)}`, `r -34 -120 68 120 0 P-;r -20 -140 40 20 0 P-;${lit(-26, -110, 4, 5, 15, 20)}`, `p M-24 0 V-150 L0 -196 L24 -150 V0 Z S-;${lit(-16, -140, 2, 7, 20, 18)}`],
     near: [`r -40 -60 80 60 2 R-;p M-46 -60 L0 -88 L46 -60 Z N-;${lit(-30, -50, 4, 1, 17, 0, 10, 14)};r -8 -24 16 24 0 K-`, `r -44 -50 88 50 2 O-;r -48 -54 96 10 2 W-;r -34 -36 40 24 1 C-;r 16 -36 18 36 0 K-`, 'r -3 -34 6 34 0 N-;c 0 -50 24 G-;c -10 -58 6 L-', `p M-30 0 V-70 H30 V0 Z Y-;p M-36 -70 L-24 -86 H24 L36 -70 Z B-;${lit(-20, -60, 3, 2, 15, 22, 10, 13, 'C-')};r -7 -18 14 18 0 K-`],
   },
-  texture: 'n 6 38 0;n 8 0 30;r 0 4 34 11 1 T~;r 19 19 34 11 1 T~;/;/',
   sign: 'l M-6 56 V72 N 9;r -62 -54 124 110 6 N;r -57 -49 114 100 4 W;p M-26 -52 L0 -72 L26 -52 Z R;c 0 -58 4 Y',
   coin: 'r -21 -13 42 26 4 G;r -17 -9 34 18 2 L-;p M-7 7 V-2 L0 -8 L7 -2 V7 Z G-;r -2 1 4 6 0 L-;c -14 0 1.8 G-;c 14 0 1.8 G-',
   wild: `t -4 4 0 1.35;p M-22 32 Q-22 9 0 9 Q22 9 22 32 Z O;p M-7 10 L0 26 L7 10 Z W;l M-13 14 L-9 32 M13 14 L9 32 Y 4;c 0 -6 14 F;p M-17 -10 Q-16 -26 0 -26 Q16 -26 17 -10 Z Y;r -21 -12 42 5 2 Y;r -3 -27 6 13 2 O;${eyes(0, -3, 5, 2)};${smile(0, 2, 4)};/;t 34 26 0;l M0 0 L-9 26 M0 0 L9 26 M0 0 V24 N 4;r -11 -12 20 12 3 S;c 11 -6 4 C;/`,
-  marks: [
-    'r -14 -8 13 7 1 T-;r 1 -8 13 7 1 T-;r -7 2 13 7 1 T-', 'l M-14 -4 q7 -7 14 0 t14 0 M-14 6 q7 -7 14 0 t14 0 T 3.4', 'p M-12 -12 H12 V2 Q12 13 0 13 Q-12 13 -12 2 Z T-', 'p M-11 -5 H11 L13 13 H-13 Z T-;l M-5 -5 q0 -8 5 -8 t5 8 T 3', 's 0 0 14 T-',
-    'a 6 0 0;c 0 -8 5 T-;/;c 0 0 4 T-', 'p M-12 13 V-3 L0 -13 L12 -3 V13 Z T-', 'p M-8 14 V-6 L0 -15 L8 -6 V14 Z T-', 'l M-7 -13 V13 M7 -13 V13 M-11 -8 H11 M-11 0 H11 M-11 8 H11 T 3', 'p M4 -14 L-9 3 H-1 L-4 14 L9 -3 H1 Z T-',
-  ],
   pictures: {
     'Cobbler Court': `${pavement};r -46 -30 92 72 2 F;p M-54 -28 L-34 -52 H34 L54 -28 Z N;r 14 -58 12 18 1 R;r -36 -8 40 30 2 C;l M-16 -8 V22 M-36 7 H4 K 2.4;r 14 0 22 42 2 G;c 31 22 2 Y-;l M-46 -20 H46 N 4;g sway 26 -20;l M26 -20 V-14 K 2.4;p M12 -14 H24 V-6 Q38 -4 40 4 H12 Z R;r 12 3 7 5 0 K;/`,
     'Laundry Lane': `${pavement};r -64 -46 34 88 1 R;r 30 -46 34 88 1 O;${panes(-56, -34, 1, 3, 0, 26, 16, 15, 'C')};${panes(40, -34, 1, 3, 0, 26, 16, 15, 'C')};l M-30 -28 Q0 -16 30 -28 M-30 4 Q0 16 30 4 K 2.4;g sway 0 -24;p M-22 -23 H-6 V-2 H-22 Z W;p M2 -20 H22 L24 -10 L18 -10 V4 H6 V-10 L0 -10 Z Y;/;g sway 0 10;p M-20 8 H-4 L-3 32 H-10 L-12 18 L-15 32 H-22 Z B;r 6 10 14 18 1 M;/`,

@@ -2,7 +2,7 @@
 // someone who is slow, and sending faces. Takes a minute, because the waits are real ones.
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost } from '../lib/enter.mjs';
 
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
@@ -25,7 +25,7 @@ async function run(size, w, h) {
 
   const ann = await open();
   await enter(ann, 'Ann');
-  await ann.click('text=Code only'); await ann.click('text=Host a game');
+  await toHost(ann); await ann.click('text=Code only'); await ann.click('text=Host a game');
   await ann.click('.invite-btn');
   await ann.waitForSelector('.invite .qr');
   await ann.waitForTimeout(400);

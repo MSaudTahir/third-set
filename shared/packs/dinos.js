@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'dinos',
   name: 'Lost Valley',
+  about: 'Fossils, flyers, horned giants and babies in a jungle valley. Bones are money, and a Stampede takes a whole set.',
   unit: 'b', coin: 'bone',
   sets: `
     Fossils #9a7352: Ammonite, Old Skull

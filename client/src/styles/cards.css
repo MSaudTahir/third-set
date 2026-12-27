@@ -1,7 +1,7 @@
 .card {
   width: var(--card-w);
   height: var(--card-h);
-  border-radius: var(--card-r, 7px);
+  border-radius: var(--card-r);
   position: relative;
   overflow: hidden;
   user-select: none;
@@ -27,7 +27,7 @@
 .card-back {
   width: var(--card-w);
   height: var(--card-h);
-  border-radius: var(--card-r, 7px);
+  border-radius: var(--card-r);
   background: var(--card-back);
   box-shadow: 0 6px 14px rgba(0,0,0,0.45);
   flex-shrink: 0;
@@ -36,7 +36,6 @@
 .card.small, .card-back.small {
   width: calc(var(--card-w) * 0.58);
   height: calc(var(--card-h) * 0.58);
-  border-radius: 5px;
 }
 
 .card.playable { cursor: pointer; }
@@ -44,7 +43,7 @@
   content: '';
   position: absolute;
   inset: -4px;
-  border-radius: 10px;
+  border-radius: var(--card-r);
   box-shadow: 0 0 14px 4px rgba(242,211,60,0.8);
   pointer-events: none;
   animation: card-glow 1.5s ease-in-out infinite;

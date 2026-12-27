@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MAX_PLAYERS, PACKS } from '@shared/cards.js';
 import { useAppStore } from '../store/useAppStore.js';
@@ -29,19 +29,13 @@ function useBigScreen() {
   }, []);
 }
 
-// Out of the way until somebody touches the screen or moves a mouse.
-function Tools() {
-  const [awake, setAwake] = useState(true);
-  const timer = useRef(null);
+// Along the top: which game this is, what is going on, and the screen's own two buttons.
+function Header({ pack, children }) {
   const [full, setFull] = useState(!!document.fullscreenElement);
   useEffect(() => {
-    const wake = () => { setAwake(true); clearTimeout(timer.current); timer.current = setTimeout(() => setAwake(false), 4000); };
     const onFull = () => setFull(!!document.fullscreenElement);
-    wake();
-    const heard = ['pointermove', 'pointerdown', 'keydown'];
-    heard.forEach((e) => window.addEventListener(e, wake));
     document.addEventListener('fullscreenchange', onFull);
-    return () => { clearTimeout(timer.current); heard.forEach((e) => window.removeEventListener(e, wake)); document.removeEventListener('fullscreenchange', onFull); };
+    return () => document.removeEventListener('fullscreenchange', onFull);
   }, []);
   async function stop() {
     if (!(await ask('Stop showing the table?', { body: 'The phones show it instead.', yes: 'Stop' }))) return;
@@ -49,10 +43,14 @@ function Tools() {
     leaveRoom();
   }
   return (
-    <div className={`tv-tools${awake ? ' awake' : ''}`}>
-      {document.fullscreenEnabled && <button className="btn secondary small" onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}))}>{full ? 'Leave full screen' : 'Full screen'}</button>}
-      <button className="btn secondary small" onClick={stop}>Stop showing the table</button>
-    </div>
+    <header className="tv-head">
+      <div className="tv-game-name"><strong>Third Set</strong><span>{PACKS.find((p) => p.id === pack)?.name}</span></div>
+      <div className="tv-status">{children}</div>
+      <div className="tv-tools">
+        {document.fullscreenEnabled && <button className="btn ghost icon" title={full ? 'Leave full screen' : 'Full screen'} aria-label={full ? 'Leave full screen' : 'Full screen'} onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}))}><Icon name={full ? 'shrink' : 'expand'} size="1.3em" /></button>}
+        <button className="btn ghost icon" title="Stop showing the table" aria-label="Stop showing the table" onClick={stop}><Icon name="close" size="1.3em" /></button>
+      </div>
+    </header>
   );
 }
 
@@ -62,8 +60,14 @@ export function SharedTable() {
   const [viewing, setViewing] = useState(null);
   const { quiet, dealing } = useShow(view);
   useBigScreen();
+  const now = view.players.find((p) => p.id === view.turn);
   return (
     <div className={`screen game-screen tv-game${dealing ? ' dealing' : ''}`}>
+      <Header pack={view.pack}>
+        {view.pending ? <b>{statusFor(view)}</b> : now && view.phase === 'playing' && (
+          <><Avatar icon={icons[now.id]} size="1.7em" /><b>{now.name}’s turn</b><span className="tv-plays" aria-label={`${view.playsLeft} plays left`}>{[2, 1, 0].map((i) => <i key={i} className={view.playsLeft > i ? 'on' : ''} />)}</span></>
+        )}
+      </Header>
       <div className="table-wrap">
         <AwayBar view={view} />
         <TableBoard
@@ -74,11 +78,9 @@ export function SharedTable() {
           onTarget={() => {}}
           valid={() => false}
           onView={setViewing}
-          pendingText={view.pending ? statusFor(view) : null}
           quiet={quiet}
         />
       </div>
-      <Tools />
       <CardViewer id={viewing} onClose={() => setViewing(null)} />
       <Reactions view={view} />
       <Stencils ids={eventCardIds(view)} />
@@ -94,7 +96,9 @@ export function SharedLobby() {
   const host = players.find((p) => p.id === hostId);
   const link = inviteLink(roomId);
   return (
-    <div className="screen tv-lobby">
+    <div className="screen tv-waiting">
+      <Header pack={pack}><b>{players.length} of {MAX_PLAYERS} seats taken</b></Header>
+      <div className="tv-lobby">
       {!connected && <div className="away-bar" role="status"><Spinner /><span>Reconnecting…</span></div>}
       <section className="glass tv-join">
         <h1>Scan to join</h1>
@@ -104,7 +108,7 @@ export function SharedLobby() {
         {onlyHere && <p className="invite-warn">You opened the game on this computer only, so phones cannot reach it. Open the game at its shared address.</p>}
       </section>
       <section className="glass tv-players">
-        <h2 className="gold-text">Third Set: {PACKS.find((p) => p.id === pack)?.name}</h2>
+        <h2 className="gold-text">Players</h2>
         <ul>
           <AnimatePresence initial={false}>
             {players.map((p) => (
@@ -119,7 +123,7 @@ export function SharedLobby() {
         </ul>
         <p className="hint">{!host ? 'The first to join is the host' : players.length < 2 ? `${host.name} can add a computer player, or wait for others` : `${host.name} can start the game`}</p>
       </section>
-      <Tools />
+      </div>
     </div>
   );
 }

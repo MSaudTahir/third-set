@@ -1,4 +1,5 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/sports.js';
 import { arrows, eyes, smile, spark } from './bits.js';
 
 const stand = (a, b, letter) => `p M-62 -34 H62 L56 30 H-56 Z D;n 4 0 14;n 10 11.4 0;c -51 -22 4.4 F-;r -55.5 -17 9 6 2 ${a}-;/;/;n 2 0 28;n 5 22.8 0;r -55.5 -17 9 6 2 ${b}-;/;/;p M-66 -48 H66 L60 -34 H-60 Z ${a};r -66 28 132 12 0 W;x 0 46 0 K .;c 0 -40 13 W;x 0 -34 17 K ${letter};r -66 40 132 12 0 G-`;
@@ -6,7 +7,8 @@ const ball = (x, y, r) => `c ${x} ${y} ${r} W;t ${x} ${y} 0 ${r / 20};p M0 -8 L7
 const racket = (x, y, turn, c) => `t ${x} ${y} ${turn};r -4 20 8 34 3 N;p M-7 20 L0 8 L7 20 Z ${c};e 0 -14 21 27 ${c};e 0 -14 15 21 W-;l M-10 -29 V1 M-3.5 -35 V7 M3.5 -35 V7 M10 -29 V1 M-14 -20 H14 M-15 -12 H15 M-14 -4 H14 S 1.5;/`;
 
 export default deck({
-  font: 'narrow', frame: 'strip', meter: 'cols', badge: 'shield', lit: '#ffcf3a', night: '#15304a',
+  look,
+  font: 'narrow', badge: 'shield', lit: '#ffcf3a', night: '#15304a',
   table: ['Centre Pitch', '#5cab54', '#3e8a45', '#205030', '#c9d3dc', '#2d4d6c'],
   board: {
     floor: [160, 4000, 'r 0 0 80 4000 0 T-'],
@@ -19,13 +21,9 @@ export default deck({
     far: ['p M-70 0 V-70 L70 -96 V0 Z D-;n 6 20 0;n 3 0 18;c -50 -50 4 W-;/;/', 'r -4 -170 8 170 0 S-;r -30 -190 60 34 3 W-', 'p M-70 0 V-96 L70 -70 V0 Z D-;n 6 20 0;n 3 0 18;c -50 -50 4 Y-;/;/'],
     near: ['l M-50 0 V-64 H50 V0 W- 5;l M-30 -64 V0 M-10 -64 V0 M10 -64 V0 M30 -64 V0 M-50 -44 H50 M-50 -22 H50 W~ 2', 'l M0 0 V-80 W- 4;p M0 -80 L34 -68 L0 -56 Z R-', 'r -3 -100 6 100 0 S-;r -26 -130 52 38 3 W-;c 0 -92 11 O-'],
   },
-  texture: 'n 6 0 36;p M-10 20 L100 -10 L210 20 V34 L100 4 L-10 34 Z T-;/',
   sign: 'r -62 -55 124 110 5 D;x 0 -45 9 Y SCORE;l M-44 -58 V-68 M44 -58 V-68 S 5;g twinkle;c -54 -44 2.6 R-;c 54 -44 2.6 R-;/',
   coin: 'p M-12 -22 L-3 -4 H3 L12 -22 H5 L0 -12 L-5 -22 Z R;c 0 6 14 Y;c 0 6 9 O-;s 0 6 7 W-',
   wild: `g bob;c 0 0 36 O;c -28 -30 13 O;c 28 -30 13 O;c -28 -30 6 F-;c 28 -30 6 F-;e 0 12 19 15 F;e 0 4 7 5 K-;${eyes(0, -10, 13, 4)};${smile(0, 13, 8)};l M-6 -36 V-24 M6 -36 V-24 M-34 -4 H-24 M34 -4 H24 K 4;/`,
-  marks: [
-    'e 0 4 6 10 T-;c 0 -10 4 T-', 'a 6 0 0;l M0 0 V-13 M-4 -9 L0 -5 L4 -9 T 2.6;/', 'l M-12 8 Q-6 -14 0 0 T12 -8 T 3.6', 'c 0 0 13 T~;l M-13 0 H13 M0 -13 V13 T 2.4', 's 0 0 14 T-', 'l M-11 -11 L11 11 M11 -11 L-11 11 M-11 0 H11 M0 -11 V11 T 2.4', 'p M0 -13 L12 -4 L8 11 H-8 L-12 -4 Z T-', 'l M-14 -4 q7 -8 14 0 t14 0 M-14 7 q7 -8 14 0 t14 0 T 3.6', 'n 3 10 0;c -10 -3 4 T-;r -14 3 8 9 2 T-;/', 'c 0 0 12 T~;l M0 0 V-8 M0 0 L6 3 T 3',
-  ],
   pictures: {
     'Bowling Ball': 'p M-66 26 H66 V50 H-66 Z F;l M-66 34 H66 M-66 42 H66 N 2;g turn 0 0;c 0 0 36 B;c -12 -12 5 K-;c 3 -17 5 K-;c -2 -2 5 K-;/;l M20 -20 q8 10 6 22 C 5;l M-54 -12 H-42 M-60 0 H-44 W 4',
     'Ten Pins': 'n 4 28 0;t -42 0 0 0.8;p M-5 -32 Q-10 -44 0 -46 Q10 -44 5 -32 Q3 -20 9 -4 Q12 14 6 24 H-6 Q-12 14 -9 -4 Q-3 -20 -5 -32 Z W;l M-5 -28 H5 M-4 -23 H4 R 3;/;/;n 3 28 0;t -28 18 0 0.95;p M-5 -32 Q-10 -44 0 -46 Q10 -44 5 -32 Q3 -20 9 -4 Q12 14 6 24 H-6 Q-12 14 -9 -4 Q-3 -20 -5 -32 Z W;l M-5 -28 H5 M-4 -23 H4 R 3;/;/;l M-60 45 H60 K 4',

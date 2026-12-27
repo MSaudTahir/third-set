@@ -3,7 +3,7 @@
 // Usage: guide-test.mjs [guided] [keys] [messages]
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, tapCard, toHost, toJoin } from '../lib/enter.mjs';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
 const only = process.argv.slice(2);
@@ -46,7 +46,7 @@ const clashes = (p) => p.evaluate(() => [...window.__clash]);
 async function guided([label, size]) {
   const p = await open('Ann', size, { 'md-speed': 'fast' });
   await p.screenshot({ path: `${OUT}/guide-home-${label}.png` });
-  await p.click('.learn-btn');
+  await p.click('.help-btn'); await p.click('.learn-btn');
   await p.waitForSelector('.coach p');
   await watch(p);
   const hints = [];
@@ -63,15 +63,15 @@ async function guided([label, size]) {
     if (!text && (!targeting || targeting.kind === 'pay')) { await p.waitForTimeout(80); continue; } // it speaks once the last card has landed
     const top = { position: { x: 20, y: 5 } }; // where a card isn't covered by the next one
     const tap = async (css, more) => { const el = p.locator(css).first(); if (!await el.count()) return false; await el.click({ timeout: 1500, ...more }).catch(() => {}); return true; };
-    if (targeting?.kind === 'discard') { for (const id of mine(view).hand.slice(0, targeting.need - targeting.selected.length)) await tap(`.hand-slot:has([data-card-id="${id}"])`); await tap('.ab-body .btn:not(:disabled)'); }
+    if (targeting?.kind === 'discard') { for (const id of mine(view).hand.slice(0, targeting.need - targeting.selected.length)) await tapCard(p, `.hand-slot [data-card-id="${id}"]`); await tap('.ab-body .btn:not(:disabled)'); }
     else if (targeting?.kind === 'pay') await tap(text && /to stop it/.test(text) ? '.ab-body .btn.danger' : '.ab-body .btn.fixed:not(:disabled)');
     else if (targeting) await tap('.pick-tile.hinted') || await tap('.pick-tile') || await tap('.table-scene.choosing .c3.targetable.hinted', top) || await tap('.table-scene.choosing .targetable', top) || await tap('.ab-body .btn:not(.ghost, .double, .danger):not(:disabled)');
     else if (text && /to stop it/.test(text)) await tap('.ab-body .btn.danger');
     else if (await p.locator('.action-dock.asking').count()) await tap('.ab-body .btn.fixed:not(:disabled)');
     else if (await p.locator('.end-turn.hinted, .end-turn.armed').count()) await tap('.end-turn');
-    else if (text && /then Bank/.test(text)) { await tap('.hand-slot.hinted'); await tap('.ab-body .btn:text("Bank")'); await tap('.ab-body .btn:not(.ghost):text("Bank")'); }
-    else if (await p.locator('.hand-slot.armed').count()) await tap('.hand-slot.armed');
-    else if (await p.locator('.hand-slot.hinted').count()) { await tap('.hand-slot.hinted'); await p.waitForTimeout(60); await tap('.hand-slot.armed'); }
+    else if (text && /then Bank/.test(text)) { await tapCard(p, '.hand-slot.hinted .card'); await tap('.ab-body .btn:text("Bank")'); await tap('.ab-body .btn:not(.ghost):text("Bank")'); }
+    else if (await p.locator('.hand-slot.armed').count()) await tapCard(p, '.hand-slot.armed .card');
+    else if (await p.locator('.hand-slot.hinted').count()) { await tapCard(p, '.hand-slot.hinted .card'); await p.waitForTimeout(60); await tapCard(p, '.hand-slot.armed .card'); }
     await p.waitForTimeout(150);
   }
   const { view } = await state(p);
@@ -84,14 +84,14 @@ async function guided([label, size]) {
   await p.screenshot({ path: `${OUT}/guide-win-${label}.png` });
   await p.click('.win-next >> text=Home');
   await p.waitForSelector('.play-tab');
-  say(`${label}: it is offered to newcomers only`, await p.locator('.learn-btn').count() === 0);
+  say(`${label}: it is offered to newcomers only`, await p.locator('.help-btn.new').count() === 0);
   if (label === 'desk') console.log(hints.map((h) => `       ${h}`).join('\n'));
   await p.context().close();
 }
 
 async function keys() {
   const p = await open('Ann', [1280, 800]);
-  await p.click('.vis-seg >> text=Computer');
+  await toHost(p); await p.click('.vis-seg >> text=Computer');
   await p.click('text=Play the computer');
   await p.waitForSelector('.table-scene');
   await p.waitForTimeout(3200);
@@ -154,10 +154,10 @@ async function keys() {
 // Rent and debts between three people. The table is watched for two things being said at once.
 async function messages([label, size]) {
   const [ann, ben, cat] = await Promise.all([open('Ann', size), open('Ben', size), open('Cat', size)]);
-  await ann.click('.vis-seg >> text=Code only');
+  await toHost(ann); await ann.click('.vis-seg >> text=Code only');
   await ann.click('text=Host a game');
   const code = await ann.waitForFunction(() => window.__mdStore.getState().lobby?.roomId).then((h) => h.jsonValue());
-  for (const p of [ben, cat]) { await p.fill('#code-input', code); await p.click('.join-row button'); }
+  for (const p of [ben, cat]) { await toJoin(p); await p.fill('#code-input', code); await p.click('.join-row button'); }
   await ann.waitForFunction(() => window.__mdStore.getState().lobby.players.length === 3);
   await ann.click('button:not([disabled]):has-text("Start Game")');
   const all = [ann, ben, cat];

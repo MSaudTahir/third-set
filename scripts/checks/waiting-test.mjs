@@ -2,7 +2,7 @@
 // that drops, and a page whose code never arrives. Parts by argument: boot, decks, line.
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost, toJoin } from '../lib/enter.mjs';
 
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
@@ -59,7 +59,7 @@ async function decks() {
   let down = true;
   const bad = await open((page) => page.route(/assets\/deck-/, (r) => (down ? r.abort() : r.continue())));
   await enter(bad, 'Cat');
-  await bad.click('.pack-now');
+  await toHost(bad); await bad.click('.pack-now');
   await bad.click('.shelf [data-deck=ocean]');
   await bad.click('text=Use this deck');
   await bad.waitForSelector('[data-deck=ocean] .deck-mark.failed', { timeout: 8000 });
@@ -72,12 +72,12 @@ async function decks() {
   check('and trying again works', await store(bad, (s) => s.packId) === 'ocean');
 
   // A guest whose line can't fetch the table's deck still gets to play.
-  await bad.click('text=Code only'); await bad.click('text=Host a game');
+  await toHost(bad); await bad.click('text=Code only'); await bad.click('text=Host a game');
   await bad.waitForFunction(() => window.__mdStore.getState().lobby);
   let missing = true;
   const guest = await open((page) => page.route(/assets\/deck-ocean/, async (r) => { if (missing) { await sleep(500); await r.abort(); } else await r.continue(); }));
   await enter(guest, 'Dan');
-  await guest.fill('#code-input', await store(bad, (s) => s.lobby.roomId));
+  await toJoin(guest); await guest.fill('#code-input', await store(bad, (s) => s.lobby.roomId));
   await guest.click('.join-row button');
   await guest.waitForSelector('.busy-pill');
   await sleep(600);
@@ -103,7 +103,7 @@ async function line() {
   });
   const ann = await open(slow, { width: 1200, height: 800 }), ben = await open();
   await enter(ann, 'Ann'); await enter(ben, 'Ben');
-  await ann.click('text=Code only');
+  await toHost(ann); await ann.click('text=Code only');
   lag = 900;
   await ann.click('text=Host a game');
   await ann.waitForSelector('.play-side .btn.big[disabled] .spinner');
@@ -111,7 +111,7 @@ async function line() {
   check('Host a game spins until there is a room', true);
   await ann.waitForFunction(() => window.__mdStore.getState().lobby);
   lag = 0;
-  await ben.fill('#code-input', await store(ann, (s) => s.lobby.roomId));
+  await toJoin(ben); await ben.fill('#code-input', await store(ann, (s) => s.lobby.roomId));
   await ben.click('.join-row button');
   await ann.click('button:not([disabled]):has-text("Start Game")');
   await ann.waitForSelector('.table-scene');

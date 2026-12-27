@@ -1,6 +1,6 @@
 // The host leaving a shared waiting room hands it over; leaving alone closes it.
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost, toJoin } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 const URL = 'http://localhost:3400';
 const OUT = '.check-output';
@@ -8,14 +8,14 @@ const b = await chromium.launch({ executablePath: chromePath(), headless: true }
 const mk = async () => (await (await b.newContext({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 })).newPage());
 const a = await mk(); const c = await mk();
 await a.goto(URL, { waitUntil: 'networkidle' });
-await enter(a, 'Alice'); await a.click('text=Host a game'); await a.waitForTimeout(400);
+await enter(a, 'Alice'); await toHost(a); await a.click('text=Host a game'); await a.waitForTimeout(400);
 const code = (await a.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 
 console.log('host alone  — buttons:', (await a.locator('.lobby-foot').innerText()).replace(/\n/g, ' | '));
 await a.screenshot({ path: `${OUT}/lobby-host-alone.png` });
 
 await c.goto(URL, { waitUntil: 'networkidle' });
-await enter(c, 'Bob'); await c.fill('#code-input', code); await c.click('.join-row button');
+await enter(c, 'Bob'); await toJoin(c); await c.fill('#code-input', code); await c.click('.join-row button');
 await c.waitForTimeout(500);
 console.log('host with Bob — buttons:', (await a.locator('.lobby-foot').innerText()).replace(/\n/g, ' | '));
 await a.screenshot({ path: `${OUT}/lobby-host-with-guest.png` });

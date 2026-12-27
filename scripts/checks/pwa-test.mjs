@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost, toJoin } from '../lib/enter.mjs';
 
 // Its own server, because the offline check switches it off and on again.
 const PORT = 3471;
@@ -55,9 +55,11 @@ check('install button opens the prompt, then goes away', await page.evaluate(() 
 await page.reload();
 await page.evaluate(() => navigator.serviceWorker.ready);
 server.kill();
+await toHost(page);
 await page.waitForSelector('button[disabled]:has-text("Connecting…")');
 await page.reload();
 await page.waitForSelector('.home-screen');
+await toHost(page);
 check('opens with the server unreachable, and will not host', await page.locator('button[disabled]:has-text("Connecting…")').count() === 1);
 await page.evaluate(() => {
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
@@ -71,13 +73,13 @@ await page.waitForSelector('button:not([disabled]):has-text("Host a game")');
 check('comes back by itself', true);
 
 // An update while playing.
-await page.click('text=Host a game');
+await toHost(page); await page.click('text=Host a game');
 await page.waitForSelector('.room-code-display strong, .room-code-btn');
 const code = await page.evaluate(() => window.__mdStore.getState().lobby.roomId);
 const ben = await (await browser.newContext()).newPage();
 await ben.goto(URL);
 await enter(ben, 'Ben');
-await ben.fill('#code-input', code);
+await toJoin(ben); await ben.fill('#code-input', code);
 await ben.click('.join-row button');
 await page.click('text=Start Game');
 await page.waitForSelector('.table-scene');

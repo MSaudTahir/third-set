@@ -1,10 +1,12 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/cars.js';
 import { arrows, cloud, flame, spark, wheel, wheels } from './bits.js';
 
 const road = 'r -70 38 140 14 0 D-;l M-60 45 H-44 M-24 45 H-8 M12 45 H28 M48 45 H60 Y 2.5';
 
 export default deck({
-  font: 'narrow', frame: 'plate', meter: 'cols', badge: 'shield', lit: '#ffb52e', night: '#241a2c',
+  look,
+  font: 'narrow', badge: 'shield', lit: '#ffb52e', night: '#241a2c',
   table: ['Race Track', '#5d9a56', '#3f7a45', '#23482c', '#d9d4c8', '#8f3230'],
   board: {
     floor: [90, 90, 'r 0 0 45 90 0 T-;r 0 44 90 2 0 T~'],
@@ -17,14 +19,9 @@ export default deck({
     far: ['p M-60 0 L-10 -90 L20 -50 L40 -76 L80 0 Z P-', 'p M-50 0 L0 -64 L50 0 Z B-', 'p M-70 0 L-20 -100 L50 0 Z P-'],
     near: ['r -3 -90 6 90 0 D-;r -30 -112 60 30 4 G-;x 0 -92 14 W 64', 'r -34 -30 68 22 8 R-;p M-20 -30 L-12 -46 H14 L22 -30 Z C-;c -18 -8 9 K-;c 18 -8 9 K-', 'r -4 -100 8 100 0 D-;l M0 -98 H26 D- 6;p M18 -96 H34 L40 -84 H12 Z Y-', 'r -40 -26 80 20 5 Y-;r -14 -48 34 24 4 Y-;c -22 -6 9 K-;c 24 -6 9 K-', 'r -30 -60 60 60 2 N-;r -22 -44 44 44 2 D-;r -34 -70 68 14 2 O-'],
   },
-  texture: 'n 8 0 24;l M-10 30 L210 -20 T 6;/',
   sign: 'r -8 40 16 44 0 S;r -60 -52 120 104 9 G;r -54 -46 108 92 5 W-',
   coin: 'p M-16 -20 H16 V6 Q14 17 0 22 Q-14 17 -16 6 Z W;r -16 -20 32 11 2 R-;x 0 9 17 K 1',
   wild: 't 0 0 -40;c -24 0 20 Y;c -24 0 8 K-;r -6 -6 52 12 3 Y;p M22 6 V18 H29 V12 H36 V20 H43 V6 Z Y;/',
-  marks: [
-    'r -13 -8 26 14 3 T-;c -7 8 4 T-;c 7 8 4 T-', 'n 2 14 0;r -14 -10 7 7 0 T-;r -7 -3 7 7 0 T-;/', 'p M-14 6 L0 -10 L14 6 L0 1 Z T-', 'p M0 -12 L13 10 H-13 Z T-',
-    'n 2 12 0;p M-14 -10 L-4 0 L-14 10 L-9 10 L1 0 L-9 -10 Z T-;/', 'c 0 0 12 T 0;a 6 0 0;r -1.5 -13 3 26 0 T-;/', 'a 3 0 0;r -4 -14 8 9 2 T-;/;c 0 0 6 T-', 's 0 0 13 T-', 'r -3 -14 6 10 1 T-;r -3 2 6 10 1 T-', 'p M0 -14 Q14 4 0 12 Q-14 4 0 -14 Z T-',
-  ],
   pictures: {
     'Milk Van': `${road};p M-50 -28 H24 V-10 H44 L52 8 V30 H-50 Z W;p M28 -4 H40 L46 8 H28 Z C;r -40 -18 54 28 3 T-;p M-20 -13 h8 v5 l3 5 v11 h-14 v-11 l3 -5 Z W-;r -50 18 102 6 0 R-;${wheels(28, 32)}`,
     Camper: `${road};p M-54 -24 Q-54 -32 -44 -32 H30 Q44 -32 50 -6 V30 H-54 Z O;p M-54 2 H51 V30 H-54 Z W;r -44 -24 22 18 3 C;r -16 -24 22 18 3 C;p M14 -24 H30 Q36 -20 39 -6 H14 Z C;r -4 6 16 24 2 T;t -8 -38 -8;r -38 -5 60 9 3 Y;/;${wheels(30, 32)}`,

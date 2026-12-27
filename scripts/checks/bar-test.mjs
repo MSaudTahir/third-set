@@ -1,15 +1,15 @@
 // The bar at the bottom of the game, in every state and at every width: nothing overlaps or hangs off it.
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost, toJoin } from '../lib/enter.mjs';
 const URL = process.env.MD_URL || 'http://localhost:3400', S = process.env.OUT || '.check-output', b = await chromium.launch({ executablePath: chromePath() });
 const run = async (label, w, h) => {
   const mk = async () => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 900, isMobile: w < 900, deviceScaleFactor: 2, reducedMotion: 'reduce' }); const p = await c.newPage(); p.on('pageerror', (e) => { process.exitCode = 1; console.log('page error', e.message); }); return p; };
   const [a, z] = [await mk(), await mk()];
   await a.goto(URL); await enter(a, 'Ann');
-  await a.click('text=Host a game'); await a.waitForFunction(() => window.__mdStore.getState().lobby);
+  await toHost(a); await a.click('text=Host a game'); await a.waitForFunction(() => window.__mdStore.getState().lobby);
   const code = await a.evaluate(() => window.__mdStore.getState().lobby.roomId);
-  await z.goto(URL); await enter(z, 'Bartholomew'); await z.fill('#code-input', code); await z.click('.join-row button');
+  await z.goto(URL); await enter(z, 'Bartholomew'); await toJoin(z); await z.fill('#code-input', code); await z.click('.join-row button');
   await a.click('button:not([disabled]):has-text("Start Game")');
   await a.waitForSelector('.action-dock'); await a.waitForTimeout(2500);
   const states = {

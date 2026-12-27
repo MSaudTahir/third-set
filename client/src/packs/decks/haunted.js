@@ -1,4 +1,5 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/haunted.js';
 import { arrows, eyes, flame, smile, spark } from './bits.js';
 
 const bat = (x, y, k, c = 'K') => `t ${x} ${y} 0 ${k};p M0 -8 L-5 -14 L-7 -6 Q-22 -18 -38 -6 Q-30 -4 -28 6 Q-20 0 -14 8 Q-6 4 0 12 Q6 4 14 8 Q20 0 28 6 Q30 -4 38 -6 Q22 -18 7 -6 L5 -14 Z ${c};c -3 -3 1.6 Y-;c 3 -3 1.6 Y-;/`;
@@ -6,7 +7,8 @@ const ghost = (x, y, k, c = 'W') => `t ${x} ${y} 0 ${k};p M-24 34 V-6 Q-24 -32 0
 const candle = (x, y, h = 30) => `r ${x - 5} ${y - h} 10 ${h} 2 W;g flicker ${x} ${y - h};p M${x} ${y - h - 2} q-6 -7 0 -15 q6 8 0 15 Z Y;/`;
 
 export default deck({
-  font: 'serif', frame: 'print', meter: 'cols', badge: 'shield', lit: '#e8a13c', night: '#221a33',
+  look,
+  font: 'serif', badge: 'shield', lit: '#e8a13c', night: '#221a33',
   colours: { W: '#f4eedd', K: '#17121f' },
   table: ['Moonlit Hall', '#5a4a78', '#3d3158', '#1a1329', '#7c5a3d', '#2c1c1a'],
   board: {
@@ -20,14 +22,9 @@ export default deck({
     far: ['p M-70 0 V-70 L-50 -110 L-30 -70 V-86 L0 -140 L30 -86 V-70 L50 -110 L70 -70 V0 Z D-;r -8 -80 16 22 0 Y-;r -54 -60 10 14 0 Y-;r 44 -60 10 14 0 Y-', 'c 0 -200 40 Y-', 'l M0 0 V-90 M0 -50 L-30 -90 M0 -60 L30 -104 M-16 -72 L-40 -76 D- 8'],
     near: ['p M-20 0 V-36 Q-20 -56 0 -56 Q20 -56 20 -36 V0 Z S-;l M0 -46 V-20 M-10 -36 H10 D- 4', 'e 0 -20 28 22 O-;r -3 -50 6 12 0 G-;p M-14 -26 l6 -8 l6 8 Z K-;p M2 -26 l6 -8 l6 8 Z K-;p M-16 -14 H16 L0 -4 Z K-', 'n 7 14 0;l M-42 0 V-50 D- 4;p M-46 -50 h8 l-4 -10 Z D-;/;r -46 -40 92 4 0 D-', 'p M-14 0 V-34 Q-14 -50 0 -50 Q14 -50 14 -34 V0 L7 -6 L0 0 L-7 -6 Z W-;c -5 -34 2.4 K-;c 5 -34 2.4 K-'],
   },
-  texture: 'n 4 0 60;n 4 60 0;l M0 0 Q14 14 30 10 Q26 26 40 40 M0 0 L44 44 T- 1.6;/;/',
   sign: 'p M-62 -44 L-30 -56 H30 L62 -44 V54 H-62 Z N;r -55 -47 110 96 2 K;c -50 -40 3 S;c 50 -40 3 S;l M-22 -56 V-70 M22 -56 V-70 S 4',
   coin: 'p M-10 0 L-23 -10 V10 Z O;p M10 0 L23 -10 V10 Z O;c 0 0 13 O;l M-6 -10 Q2 0 -4 11 M4 -11 Q10 0 5 11 W 3',
   wild: `g bob;p M-30 40 V-6 Q-30 -40 0 -40 Q30 -40 30 -6 V40 L20 30 L10 40 L0 30 L-10 40 L-20 30 Z W;p M0 -40 Q30 -40 30 -6 V40 L20 30 L10 40 L0 30 Z P;c -11 -10 6 K-;c 11 -10 7 Y;e 11 -10 2 6 K-;l M-10 8 Q0 14 10 8 K 3;p M4 11 l3 6 l3 -7 Z W-;p M8 -38 L22 -52 L26 -30 Z P;/`,
-  marks: [
-    'p M-7 -14 H7 L11 -5 L6 14 H-6 L-11 -5 Z T-', 'p M-9 13 V-3 Q-9 -14 0 -14 Q9 -14 9 -3 V13 L4 8 L0 13 L-4 8 Z T-', 'p M0 -15 L8 6 H-8 Z T-;e 0 8 14 4 T-', 'e 0 3 13 10 T-;r -2 -13 4 7 1 T-', 'p M0 -4 L-3 -8 L-14 -5 Q-9 0 -8 6 L0 3 L8 6 Q9 0 14 -5 L3 -8 Z T-',
-    'r -4 -2 8 15 1 T-;p M0 -4 q-6 -5 0 -11 q6 6 0 11 Z T-', 'p M-9 13 V-3 Q-9 -13 0 -13 Q9 -13 9 -3 V13 Z T-', 'p M4 -13 A13 13 0 1 0 12 7 A11 11 0 0 1 4 -13 Z T-', 'p M-8 14 V-4 Q-8 -14 0 -14 Q8 -14 8 -4 V14 Z T~;c 4 2 2 T-', 'c 0 1 5 T-;a 8 0 1;l M0 -4 L3 -13 T 2;/',
-  ],
   pictures: {
     'Old Coffin': 't 0 0 12;p M-16 -50 H16 L30 -18 L18 48 H-18 L-30 -18 Z N;p M-11 -43 H11 L22 -17 L13 41 H-13 L-22 -17 Z O;l M0 -30 V4 M-10 -20 H10 K 5;/;g twinkle;c 40 -30 3 Y-;c -42 20 3 Y-;/',
     'Dusty Bottles': 'r -56 30 112 9 2 N;t -34 4 0;r -4 -34 8 16 1 G;p M-10 -16 H10 V26 H-10 Z G;r -10 -2 20 14 0 W;/;t 0 4 0;r -4 -42 8 22 1 R;p M-13 -20 H13 V26 H-13 Z R;p M-5 -2 h10 v10 h-10 Z W;/;t 34 4 0;r -5 -30 10 12 1 P;c 0 8 18 P;c 0 8 7 L-;/;l M-56 -46 Q-40 -30 -56 -14 M-56 -46 L-34 -24 M-46 -46 Q-44 -30 -56 -30 W 1.8;r -5 -44 10 6 1 F;g bob;c 34 -36 3 L-;c 40 -44 2 L-;/',

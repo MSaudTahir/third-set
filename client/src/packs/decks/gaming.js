@@ -1,11 +1,13 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/gaming.js';
 import { arrows, eyes, flame, smile, spark } from './bits.js';
 
 const blocks = (y = 38) => `n 7 20 0;r -70 ${y} 20 16 0 N;r -70 ${y} 20 6 0 L;/`;
 const portal = (a, b) => `r -44 38 88 12 2 S;r -38 -44 14 84 2 S;r 24 -44 14 84 2 S;p M-44 -44 Q0 -66 44 -44 V-34 H-44 Z S;p M-24 38 V-34 H24 V38 Z ${a};g turn 0 2;a 3 0 2;l M0 2 q14 -6 10 -22 ${b} 6;/;/;g twinkle;c -12 -22 2.4 W-;c 14 24 2.4 W-;c -10 26 2 W-;/;n 3 0 24;l M-38 -14 H-24 M24 -14 H38 K 2;/`;
 
 export default deck({
-  font: 'mono', frame: 'strip', meter: 'blocks', badge: 'gem', lit: '#ffd84a', night: '#1b1740',
+  look,
+  font: 'mono', badge: 'gem', lit: '#ffd84a', night: '#1b1740',
   colours: { K: '#15122b', W: '#f4f5ff' },
   table: ['Overworld', '#4fa05a', '#357a4b', '#1c4632', '#7f8bb5', '#2b2c52'],
   board: {
@@ -19,14 +21,9 @@ export default deck({
     far: ['r -50 -40 100 40 0 G-;r -30 -70 60 30 0 G-;r -10 -90 20 20 0 G-', 'r -60 -30 120 30 0 G-;r -40 -52 80 22 0 G-', 'r -30 -130 60 20 0 W-;r -46 -114 92 20 0 W-'],
     near: ['r -20 -80 40 80 0 G-;r -28 -80 56 20 0 L-', 'r -8 -40 16 40 0 N-;r -32 -72 64 34 0 G-;r -20 -92 40 24 0 G-', 'r -20 -96 40 40 0 Y-;r -4 -90 8 18 0 K-;r -4 -68 8 6 0 K-', 'r -60 -20 120 20 0 N-;r -40 -40 80 20 0 N-;r -20 -60 40 20 0 N-'],
   },
-  texture: 'n 11 0 20;n 6 40 0;r 0 0 10 10 0 T-;/;/;n 11 0 20;n 6 40 0;r 20 10 10 10 0 T-;/;/',
   sign: 'r -62 -54 124 108 4 N;r -56 -48 112 96 2 D;c -56 -48 3 Y-;c 56 -48 3 Y-;c -56 48 3 Y-;c 56 48 3 Y-;r -5 54 10 20 0 N',
   coin: 'e 0 0 15 19 Y;e 0 0 9.5 13 O-;r -2.5 -8 5 16 0 Y-',
   wild: 'g bob;r -34 -34 68 68 3 Y;r -28 -28 7 7 0 O-;r 21 -28 7 7 0 O-;r -28 21 7 7 0 O-;r 21 21 7 7 0 O-;p M-15 -10 V-20 H-6 V-26 H10 V-20 H16 V-4 H8 V2 H4 V8 H-5 V-6 H4 V-14 H-5 V-10 Z K-;r -5 13 9 9 0 K-;/',
-  marks: [
-    'n 3 9 9;r -13 -13 8 8 0 T-;/', 'a 4 0 0;r -2 -14 4 28 0 T-;/;c 0 0 6 T-', 'p M-11 -7 H-4 a4 4 0 1 1 8 0 H11 V0 a4 4 0 1 0 0 8 V13 H-11 Z T-', 'r -14 -3 28 7 0 T-;r -14 7 28 3 0 T~', 'p M-3 -14 H3 V4 H9 V9 H3 V14 H-3 V9 H-9 V4 H-3 Z T-',
-    'p M-13 -4 L-7 -11 H7 L13 -4 L0 13 Z T-', 'r -3 2 6 12 0 T-;r -12 -8 24 11 0 T-;r -7 -14 14 7 0 T-', 'r -14 -2 28 9 0 T-;r -8 -9 16 8 0 T-', 'c 0 0 13 T~;c 0 0 7 T-', 'r -14 -7 28 15 5 T-',
-  ],
   pictures: {
     'Grumpy Slime': `r -60 36 120 14 0 K-;g bob;p M-40 38 Q-44 -26 0 -30 Q44 -26 40 38 Q20 46 0 40 Q-20 46 -40 38 Z L;c -14 2 8 W;c 14 2 8 W;c -12 4 3.4 K-;c 12 4 3.4 K-;l M-24 -10 L-8 -4 M24 -10 L8 -4 K 4;l M-10 24 Q0 16 10 24 K 4;e -18 -16 7 4 W-;/`,
     'Torch Room': `n 4 0 24;n 4 32 0;r -64 -48 31 23 1 S;/;/;p M-22 48 V4 Q-22 -16 0 -16 Q22 -16 22 4 V48 Z K;n 4 9 0;l M-14 0 V48 S 3;/;n 2 84 0;l M-42 20 V-6 N 7;${flame(-42, -8, 1.3)};/`,

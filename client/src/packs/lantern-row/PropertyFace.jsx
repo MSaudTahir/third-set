@@ -18,7 +18,7 @@ function RentSteps({ district, base, tall, x = 16, width = W - 32 }) {
     return (
       <g key={i}>
         <rect x={left} y={base - h} width={w} height={h} rx="3" fill={done ? GLOW : mix(districtHex(district), DEEP, 0.45)} />
-        <text x={left + w / 2} y={base - h + 17} textAnchor="middle" fontSize="16" fontWeight="800" fill={ink}>{r}</text>
+        <text x={left + w / 2} y={base - h + 16} textAnchor="middle" fontSize="16" fontWeight="800" fill={ink}>{r}</text>
         {Array.from({ length: i + 1 }, (_, k) => (
           <circle key={k} cx={left + w / 2 + (k - i / 2) * 7} cy={base - 5.5} r="2.3" fill={ink} />
         ))}

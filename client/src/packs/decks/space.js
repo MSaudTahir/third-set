@@ -1,11 +1,13 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/space.js';
 import { arrows, eyes, flame, smile, spark, wheel } from './bits.js';
 
 const dots = 'g twinkle;c -52 -34 2 W-;c 50 -40 2.4 W-;c 54 20 1.8 W-;c -56 24 2.2 W-;/';
 const helmet = (x, y, k, inside) => `t ${x} ${y} 0 ${k};c 0 0 24 W;p M-17 -4 Q-17 -17 0 -17 Q17 -17 17 -4 V4 Q17 15 0 15 Q-17 15 -17 4 Z D;${inside};l M-12 -8 q4 -6 10 -6 W 2.6;/`;
 
 export default deck({
-  font: 'round', frame: 'strip', meter: 'pips', badge: 'gem', lit: '#ffd35c', night: '#171338',
+  look,
+  font: 'round', badge: 'gem', lit: '#ffd35c', night: '#171338',
   colours: { K: '#130f2a' },
   table: ['Star Chart', '#3a3f86', '#262a66', '#0f1136', '#8f93c9', '#2a2658'],
   board: {
@@ -19,14 +21,9 @@ export default deck({
     far: ['c 0 -120 34 O-;l M-54 -108 Q0 -90 54 -132 Y- 6', 'c 0 -150 3 W-;c 40 -90 2 W-;c -40 -70 2.4 W-;c 20 -190 2 W-', 'c 0 -170 20 C-;c -8 -176 5 B-;c 8 -162 4 B-'],
     near: ['p M-70 0 Q-60 -40 0 -40 Q60 -40 70 0 Z S-;e -20 -20 12 5 D-;e 24 -14 9 4 D-', 'p M-16 0 V-60 Q-16 -96 0 -110 Q16 -96 16 -60 V0 Z W-;c 0 -66 8 C-;p M-16 -24 L-34 0 H-16 Z R-;p M16 -24 L34 0 H16 Z R-', 'p M-46 0 A46 46 0 0 1 46 0 Z C-;r -52 -6 104 6 0 S-;r -10 -22 20 22 2 D-'],
   },
-  texture: 'n 5 44 0;n 5 0 40;c 12 16 1.8 T-;c 32 34 1.2 T-;/;/',
   sign: 'r -62 -54 124 108 14 S;r -56 -48 112 96 10 D;c -52 -44 3 R-;c 52 -44 3 L-;l M-20 -54 L-28 -68 M20 -54 L28 -68 S 4;c -28 -69 4 Y;c 28 -69 4 Y',
   coin: 's 0 0 21 Y;s 0 1 10 W-',
   wild: `g bob;l M0 -34 V-46 S 4;c 0 -48 5 R;r -28 -34 56 42 12 A;r -21 -26 42 24 8 D;${eyes(0, -15, 10, 0)};c -10 -15 5 C-;c 10 -15 5 C-;l M-6 -6 q6 4 12 0 C 2.6;r -20 12 40 28 7 A;s 0 26 9 Y;o M-20 18 L-36 30 M20 18 L38 8 S 6;c -37 31 5 K;c 39 7 5 K;/`,
-  marks: [
-    'c 0 0 11 T-', 'a 3 0 0;l M0 -13 V13 T 3;/', 'p M-14 4 q0 -9 9 -8 q4 -9 12 -4 q9 1 7 9 q-3 7 -12 5 q-12 5 -16 -2 Z T-', 'c 0 0 12 T~;r -8 -5 16 9 4 T-', 'p M-14 10 Q-6 -8 2 4 Q8 -6 14 10 Z T-',
-    'a 8 0 0;l M0 -9 V-14 T 3;/;c 0 0 6 T-', 'e 0 3 14 5 T-;p M-7 1 A7 8 0 0 1 7 1 Z T-', 'l M2 0 q5 -8 -3 -9 q-12 0 -9 12 q5 11 17 5 q8 -7 5 -16 T 3', 'r -13 -8 8 16 1 T-;r 5 -8 8 16 1 T-;r -4 -5 8 10 2 T-', 'l M-10 10 A14 14 0 0 1 10 -10 M-4 11 A9 9 0 0 1 11 -4 T 3;c 8 8 3.4 T-',
-  ],
   pictures: {
     'Moon Rock': `${dots};g bob;p M-38 8 L-26 -24 L4 -36 L34 -18 L42 12 L18 34 L-20 34 Z S;p M-26 -24 L4 -36 L34 -18 L6 -10 Z A-;e -10 8 9 6 D;e 18 4 6 4.4 D;e 6 24 6 4 D;/`,
     'Lost Asteroid': `${dots};g sway 0 0;p M-24 -30 Q4 -44 30 -24 Q48 0 26 26 Q0 44 -26 24 Q-46 0 -24 -30 Z N;c -10 -12 8 d;c 16 6 10 d;c -14 14 5 d;c 12 -20 4 d;/;l M-62 -20 L-44 -12 M-64 4 H-50 W 4`,

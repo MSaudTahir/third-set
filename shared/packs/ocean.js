@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'ocean',
   name: 'Blue Deep',
+  about: 'From the shoreline down to the trench: reefs, kelp, hunters and sunken treasure. Shells are the money.',
   unit: 's', coin: 'shell',
   sets: `
     Driftwood #9f7a5a: Lost Bottle, Old Barrel

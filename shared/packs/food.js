@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'food',
   name: 'Second Helping',
+  about: 'Street food, seafood, sweets and breakfast. Pay in cookies, steal fries, or carry off the whole Grand Buffet.',
   unit: 'c', coin: 'cookie',
   sets: `
     Bakery #a0714b: Crusty Loaf, Cinnamon Roll

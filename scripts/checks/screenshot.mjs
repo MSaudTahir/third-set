@@ -9,7 +9,7 @@
 // (npm install --no-save playwright-core).
 
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost, toJoin } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 
 const URL = process.argv[2] || process.env.MD_URL || 'http://localhost:3400';
@@ -35,9 +35,9 @@ await host.screenshot({ path: `${outDir}/home.png` });
 console.log('saved home.png');
 
 await enter(host, NAMES[0]);
-await host.click('text=Host a game');
+await toHost(host); await host.click('text=Host a game');
 await host.waitForTimeout(400);
-const codeText = await host.locator('.room-code-display strong').textContent();
+const codeText = await host.evaluate(() => window.__mdStore.getState().lobby.roomId);
 console.log('Room code:', codeText);
 
 await host.screenshot({ path: `${outDir}/lobby.png` });
@@ -47,7 +47,7 @@ for (let i = 0; i < guests.length; i++) {
   const page = guests[i];
   await page.goto(URL, { waitUntil: 'networkidle' });
   await enter(page, NAMES[i + 1]);
-  await page.fill('#code-input', codeText);
+  await toJoin(page); await page.fill('#code-input', codeText);
   await page.click('.join-row button');
   await page.waitForTimeout(250);
 }
@@ -58,7 +58,7 @@ await host.waitForTimeout(1200);
 await host.screenshot({ path: `${outDir}/game.png` });
 console.log('saved game.png');
 
-const handBox = await host.locator('.hand-fan').boundingBox();
+const handBox = await host.locator('.hand-wheel').boundingBox();
 if (handBox) {
   await host.screenshot({ path: `${outDir}/hand-closeup.png`, clip: handBox });
   console.log('saved hand-closeup.png');

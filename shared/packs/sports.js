@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'sports',
   name: 'Home Ground',
+  about: 'Bowling, boxing, tennis, football and the pool, stands included. Points pay the bills and a Great Save stops them.',
   unit: 'p', coin: 'point',
   sets: `
     Bowling #9a6a48: Bowling Ball, Ten Pins

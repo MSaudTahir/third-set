@@ -6,7 +6,7 @@ name for the game. The Cloudflare worker still carries the old name, `lantern-ro
 Read `docs/DESIGN.md` before doing anything non-trivial. §1-§9 are the original design (deck table,
 state shape, message protocol, Not Tonight parity loop, rule edge cases) and are still accurate.
 §10-§16 are addenda: §10 covers the multi-room home/lobby protocol, §11 covers the React
-client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup, §25 the sixteen decks, boards, boxes, 3D viewer and moments, §26 home, players' pictures, dropping and Safari touch, §27 turning cards, the colour picker, move effects, sounds and the cut-paper look, §28 remembering a browser, §29 leaving a game, rematches, payment and movement, §30 the table of mats and computer players, §31 hints, undo, speed and keyboard play, §32 the table on a screen of its own. Later addenda supersede earlier sections where they
+client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup, §25 the sixteen decks, boards, boxes, 3D viewer and moments, §26 home, players' pictures, dropping and Safari touch, §27 turning cards, the colour picker, move effects, sounds and the cut-paper look, §28 remembering a browser, §29 leaving a game, rematches, payment and movement, §30 the table of mats and computer players, §31 hints, undo, speed and keyboard play, §32 the table on a screen of its own, §33 the look of each deck, one card in one place, sheets, and home on a phone. Later addenda supersede earlier sections where they
 disagree.
 
 ## Stack
@@ -29,7 +29,7 @@ disagree.
   `client/src/packs/<id>/`. Packs never change a rule. Never hard-code a card name: use
   `ACTION_NAMES`, `COLORS`, `cardById` and `money` from `client/src/packs/active.js` in the client
   (live bindings, so read them while rendering), and the helpers at the top of `server/game.js`.
-  The host picks the pack (`setPack`). For a new deck follow §25; art is loaded on demand, so call
+  The host picks the pack (`setPack`). For a new deck follow §25 and §33 (it needs its own `looks/`, `backs.js`, `tables.js` and `boxes.js` entries); art is loaded on demand, so call
   `loadPack(id)` (or `choosePack`) before showing one.
 - `client/src/cards/`, `table/`, `game/`, `net/`, `ui/`,
   `screens/`, `store/`, `styles/`. Browser and protocol checks are in `scripts/checks/`.
@@ -110,6 +110,8 @@ one-page POSIX shell helpers: `scripts/run.sh` (run a file with the caller's run
   assume there is a `me`, and never send it anything one player alone may see. Check with `scripts/checks/shared-test.mjs`.
 - Anything that waits on the network shows it: `ui/Spinner.jsx`, `useWaiting` for the button that asked, `useDeckStatus` for
   decks (§29, Waiting). Check with `scripts/checks/waiting-test.mjs`.
+- Card movement is in `table/flight.js`: after touching it, `effects.js`, `useShow.js` or the hand, run `scripts/checks/flights-test.mjs` on its own (§33).
+- Something opened over a page is a `Sheet` from `client/src/ui/Sheet.jsx` (§33). A card's corner radius is always `var(--card-r)`.
 - Ask before anything final with `ask()` from `client/src/ui/ask.js`, not `confirm()`.
 - Use `client/src/ui/Icon.jsx` for interface icons. No emoji in the UI.
 - Never position an overlay with a percentage transform: the plate bug came from `translate(-50%)`

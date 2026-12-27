@@ -2,7 +2,7 @@
 // game, and a computer player in a seat at a real table. Usage: practice-test.mjs [alone] [seat]
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost, toJoin } from '../lib/enter.mjs';
 import { decide } from '../../server/brain.js';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
@@ -38,7 +38,7 @@ async function playOn(page, done, ms) {
 
 async function alone([label, size, count]) {
   const p = await open('Ann', size);
-  await p.click('.vis-seg >> text=Computer');
+  await toHost(p); await p.click('.vis-seg >> text=Computer');
   await p.screenshot({ path: `${OUT}/practice-home-${label}.png` });
   await p.click(`.rival-row button:text-is("${count}")`);
   await p.click('.rival-row >> text=Hard');
@@ -71,7 +71,7 @@ async function alone([label, size, count]) {
   const { games } = await p.evaluate(() => window.__mdStore.getState().profile);
   say(`${label}: leaving clears the table and counts nothing`, kept.every((x) => x === null) && !games, JSON.stringify([kept, games]));
   // and a real game can still be hosted
-  await p.click('.vis-seg >> text=Code only');
+  await toHost(p); await p.click('.vis-seg >> text=Code only');
   await p.click('text=Host a game');
   await p.click('.rival-row >> text=Hard');
   await p.click('.rival-row >> text=Easy');
@@ -87,10 +87,10 @@ async function alone([label, size, count]) {
 // Two people and a computer player, on the server.
 async function seat() {
   const [ann, ben] = await Promise.all([open('Ann', [1280, 800]), open('Ben', [390, 780])]);
-  await ann.click('.vis-seg >> text=Code only');
+  await toHost(ann); await ann.click('.vis-seg >> text=Code only');
   await ann.click('text=Host a game');
   await ann.click('.rival-row >> text=Hard');
-  await ben.fill('#code-input', await ann.evaluate(() => window.__mdStore.getState().lobby.roomId));
+  await toJoin(ben); await ben.fill('#code-input', await ann.evaluate(() => window.__mdStore.getState().lobby.roomId));
   await ben.click('.join-row button');
   await ann.waitForFunction(() => window.__mdStore.getState().lobby.players.length === 3);
   await ann.click('button:not([disabled]):has-text("Start Game")');

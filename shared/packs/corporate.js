@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'corporate',
   name: 'Corner Office',
+  about: 'Office life from the mailroom to the boardroom. Borrow a stapler, claim expenses, or launch a hostile takeover.',
   unit: 's', coin: 'share',
   sets: `
     Mailroom #976e51: Parcel Cart, Stamp Machine

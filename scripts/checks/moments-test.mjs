@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, tapCard, toHost, toJoin } from '../lib/enter.mjs';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
 const browser = await chromium.launch({ executablePath: chromePath(), headless: true });
@@ -19,10 +19,10 @@ async function run(label, vp, touch, reducedMotion) {
     return page;
   };
   const host = await open('Ann');
-  await host.click('text=Host a game');
+  await toHost(host); await host.click('text=Host a game');
   await host.waitForFunction(() => window.__mdStore.getState().lobby);
   const code = await host.evaluate(() => window.__mdStore.getState().lobby.roomId);
-  for (const name of ['Ben', 'Cat']) { const p = await open(name); await p.fill('#code-input', code); await p.click('.join-row button'); }
+  for (const name of ['Ben', 'Cat']) { const p = await open(name); await toJoin(p); await p.fill('#code-input', code); await p.click('.join-row button'); }
   await host.click('button:not([disabled]):has-text("Start Game")');
   await host.waitForSelector('.table-scene');
   await host.waitForTimeout(3000);
@@ -96,9 +96,9 @@ async function run(label, vp, touch, reducedMotion) {
   await host.waitForTimeout(1500);
 
   // The picked card is not covered by anything.
-  const slot = host.locator('.hand-slot.front, .hand-wheel.row-mode .hand-slot').first();
-  await slot.click();
-  if (!(await host.locator('.hand-slot.armed').count())) await slot.click();
+  const pick = () => tapCard(host, '.hand-slot.front .card, .hand-wheel.row-mode .hand-slot .card');
+  await pick();
+  if (!(await host.locator('.hand-slot.armed').count())) await pick();
   await host.waitForTimeout(400);
   const covered = await host.evaluate(() => {
     const card = document.querySelector('.hand-slot.armed .card');

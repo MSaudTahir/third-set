@@ -12,6 +12,8 @@ await page.goto(URL, { waitUntil: 'networkidle' });
 await enter(page, 'Ann');
 await page.click('[data-tab=decks]');
 await page.click('.home-deck');
+// At one size, big enough to measure.
+await page.addStyleTag({ content: '.col-shelf{display:block!important}.col-cards{display:flex!important;flex-wrap:wrap}.col-card{width:200px}' });
 await page.waitForTimeout(600);
 
 const report = [];

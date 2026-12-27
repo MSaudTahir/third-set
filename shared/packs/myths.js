@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'myths',
   name: 'Tall Tales',
+  about: 'Beasts, heroes and relics from old stories around the world. Pay tribute in obols and beware the Trickster.',
   unit: 'o', coin: 'obol',
   sets: `
     Underworld #8c6e5d: River Boat, Three-Headed Dog

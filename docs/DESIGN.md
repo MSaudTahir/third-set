@@ -870,10 +870,10 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 
 - Main Street, a town of buildings and railways, came later and makes seventeen.
 - **Making a deck.** Words go in `shared/packs/<id>.js` through `words()`, one line of text per set.
-  Drawings go in `client/src/packs/decks/<id>.js` through `deck()`: a font, a frame, a rent meter, a
-  badge, and one short string per picture. The drawing language is described at the top of
-  `kit/draw.jsx`. The card back, page colours and emblem are one line in `covers.js`, and
-  the box is an entry in `boxes.js`.
+  Drawings go in `client/src/packs/decks/<id>.js` through `deck()`: a font, a badge, and one short
+  string per picture. How its cards are built is its own file in `packs/looks/` (§33). The drawing language is described at the top of
+  `kit/draw.jsx`. The page colours are one line in `covers.js`; the card back, the
+  table and the box are entries in `backs.js`, `tables.js` and `boxes.js`.
   List the deck in `shared/cards.js`. Lantern Row and Mainboard keep their own hand-written faces.
 - **Loading.** Only Lantern Row's drawings and the covers ship with the page. `loadPack` fetches a
   deck the first time it is used; `connection.js` holds messages, in order, until the table's deck is
@@ -1110,3 +1110,31 @@ settings, and the camera, are gone.
   `targeting.js`, `only` in `Table.jsx`). Touch devices do this by themselves as soon as a screen is on; others keep their table.
   `tableHere` in the store is the player's own choice.
 - `scripts/checks/shared-test.mjs` plays it with one screen and three phones, for a TV and for a tablet.
+
+## 33. Addendum: a look for every deck, one card in one place, and a simpler home
+
+- **Looks** (`packs/looks/<id>.js`). Each deck drawn by the kit has its own card: a sky, a ground, a scene for each of its ten sets,
+  how names are written, what the lower half is made of, and what rent climbs on (candles, rockets, fence posts). `kit/faces.jsx`
+  puts them together and shifts or mirrors the scene so that no two cards in a set share a background. Scenes are drawn
+  in tones of the set's colour, light to dark `e b a T u v w z`, so a set still reads as one colour.
+- **Backs** (`packs/backs.js`): half of each is drawn and the same half turned round, so a back has no wrong way up.
+- **Tables** (`packs/tables.js`): what runs round the frame, the cloth and the centrepiece, on top of the deck's colours. The run
+  is fitted a whole number of times along each side. The deck's scenery stays, dimmed, behind the hand.
+- **`--card-r`** is the one corner radius for a card, as a share of its size. Never give a card a radius in pixels.
+- **One card in one place** (`table/flight.js`). A card in the air is known (`aloft`): another move picks it up from where it is seen.
+  Nothing makes room, and no count changes, until the card it is about has left. A clone lands on the last frame of its own
+  animation, never by a timer. The shared screen queues messages, so one move is finished before the next is measured.
+- **`scripts/checks/flights-test.mjs`** films every kind of move from three seats and fails if a card is in two places, in none,
+  jumps, or changes size as it lands. `scripts/lib/replay.mjs` sets up any table for it without a server game.
+- **The fan.** Each card lies over the one to its left, so every corner shows. It turns for a hint only if that card is out of sight.
+- **The shared screen** has a header with the code to join and its two buttons, instead of buttons over the table.
+- **Home on a phone** is the logo, your three cards and two buttons. Each opens a screen of its own (`going` in `HomeScreen`,
+  `HostPanel`, `JoinPanel`); an invite opens the join screen. Bigger windows show both panels beside the cards.
+  Help is behind one button at the top: for a newcomer it offers the first game with hints or the rules, for others just the rules.
+- **Decks.** Each has a short `about` in its words: what is in it, no slogan. Tapping a box opens and closes it (`onTap` on `Turntable`);
+  a drag still turns it.
+- **The card browser** (`cards/Collection.jsx`). Every set and kind has a box of its own, and the tabs follow the scroll. A card opens beside
+  the shelves, or in a sheet on a phone. Your home cards are out of the way: a button opens `FaveSheet`, which asks which one to swap.
+- **Sheets** (`ui/Sheet.jsx`): up from the bottom of a phone, in the middle of anything bigger. They stack, Escape answers the top one,
+  and one that is leaving takes no more taps. Don't put a `layoutId` in one: its leaving never ends, and it blocks the page.
+- In checks, use `toHost`, `toJoin` and `tapCard` from `scripts/lib/enter.mjs`, which work at any size.

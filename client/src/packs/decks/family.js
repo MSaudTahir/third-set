@@ -1,11 +1,13 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/family.js';
 import { arrows, cloud, eyes, flame, smile, spark, wheel } from './bits.js';
 
 const heart = (x, y, k = 1, c = 'R') => `t ${x} ${y} 0 ${k};p M0 13 Q-20 -2 -11 -11 Q-3 -15 0 -6 Q3 -15 11 -11 Q20 -2 0 13 Z ${c};/`;
 const paw = (x, y, k, c) => `t ${x} ${y} 0 ${k};e 0 4 7 6 ${c};c -8 -4 3 ${c};c 0 -7 3 ${c};c 8 -4 3 ${c};/`;
 
 export default deck({
-  font: 'round', frame: 'print', meter: 'pips', badge: 'disc', lit: '#ff9f43', night: '#4a3040',
+  look,
+  font: 'round', badge: 'disc', lit: '#ff9f43', night: '#4a3040',
   colours: { W: '#fff7e8', K: '#2b2233' },
   table: ['Picnic Blanket', '#d8695c', '#bb4a47', '#702a33', '#c79a63', '#6b4327'],
   board: {
@@ -19,14 +21,9 @@ export default deck({
     far: ['p M-50 0 V-50 L0 -96 L50 -50 V0 Z P-', 'c 0 -50 40 G-;r -6 -30 12 30 0 N-', 'r -50 -60 100 60 0 B-;p M-60 -60 L0 -100 L60 -60 Z P-'],
     near: ['r -40 -50 80 50 0 O-;p M-50 -50 L0 -90 L50 -50 Z R-;r -10 -28 20 28 0 N-;r -32 -40 16 16 0 Y-;r 16 -40 16 16 0 Y-;r 20 -88 10 24 0 N-', 'n 6 16 0;p M-46 0 V-28 L-40 -34 L-34 -28 V0 Z W-;/;r -48 -22 96 5 0 W-', 'c 0 -56 26 L-;r -4 -36 8 36 0 N-', 'r -3 -70 6 70 0 N-;l M0 -66 Q50 -40 100 -66 W- 2;r 20 -56 16 20 0 M-;r 46 -52 18 24 0 C-'],
   },
-  texture: 'n 6 0 36;n 6 36 0;c 10 10 4 T-;/;n 6 36 0;c 28 28 4 T-;/;/',
   sign: 'r -62 -55 124 110 7 W;r -57 -50 114 100 4 C;l M-20 -56 Q0 -76 20 -56 K 3;c 0 -68 4 R',
   coin: heart(0, 0, 1.45),
   wild: `p M-32 42 Q-32 14 0 14 Q32 14 32 42 Z G;c 0 -10 21 F;p M-22 -12 Q-22 -36 0 -34 Q22 -36 22 -12 Q0 -22 -22 -12 Z S;${eyes(0, -6, 8, 2.8)};p M-11 5 Q0 -3 11 5 Q0 11 -11 5 Z S;g swing 26 20;l M26 20 L40 -8 F 8;c 41 -11 7 F;/;r -58 24 116 0 0 K;n 7 17 0;r -58 22 13 24 2 N;/`,
-  marks: [
-    'r -13 -3 18 6 2 T-;c 8 0 6 T-', 'c -5 4 6 T-;c 6 0 7 T~;c 0 -9 4 T-', 'r -12 -12 11 11 2 T-;r 1 -12 11 11 2 T~;r -6 1 11 11 2 T-', 'p M-11 -4 H11 V6 Q11 12 4 12 H-4 Q-11 12 -11 6 Z T-;l M-5 -8 v-5 M5 -8 v-5 T 3', 'r -14 -3 28 11 4 T-;r -10 -11 20 10 4 T-',
-    'r -11 -13 22 26 2 T-', 'p M0 13 Q-14 0 0 -13 Q14 0 0 13 Z T-', 'p M-4 -12 A12 12 0 1 0 11 6 A10 10 0 0 1 -4 -12 Z T-', 'c 0 -5 7 T-;p M-12 13 Q-12 3 0 3 Q12 3 12 13 Z T-', 'e 0 5 8 7 T-;c -9 -4 3.4 T-;c 0 -8 3.4 T-;c 9 -4 3.4 T-',
-  ],
   pictures: {
     Toolbox: 'o M-22 -14 V-28 H22 V-14 K 6;t -26 -18 -30;r -4 -30 8 34 2 Y;r -7 -40 14 12 2 S;/;t 28 -20 26;r -4 -20 8 26 2 O;r -14 -32 28 13 2 S;/;r -50 -14 100 54 4 R;r -50 -14 100 14 3 M~;l M-50 6 H50 K 3;r -10 0 20 12 2 Y',
     'Old Bicycle': `a 1 0 0;c -32 20 24 K;c -32 20 19 W-;c 34 20 24 K;c 34 20 19 W-;/;a 4 -32 20;l M-32 1 V39 S 1.6;/;a 4 34 20;l M34 1 V39 S 1.6;/;o M-32 20 L-16 -20 H20 L0 20 Z M-16 -20 L0 20 M20 -20 L34 20 L16 -36 H28 C 4;r -28 -28 22 7 3 N;p M20 -34 h22 v14 h-18 Z F;c 0 20 5 Y`,

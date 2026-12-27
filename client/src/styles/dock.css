@@ -59,7 +59,7 @@
 .pay-tray { --ph: calc(var(--card-h) - 54px); --pw: calc(var(--ph) / 1.405); }
 .pay-row { display: flex; gap: 9px; padding: 6px 7px 2px 4px; }
 .pay-card { position: relative; flex: none; width: var(--pw); cursor: pointer; }
-.pay-card .card { width: var(--pw); height: var(--ph); border-radius: 6px; overflow: hidden; position: relative; }
+.pay-card .card { width: var(--pw); height: var(--ph); border-radius: var(--card-r); overflow: hidden; position: relative; }
 .pay-gap { flex: none; width: 1px; margin: 6px 5px 16px; background: var(--panel-border); }
 .pay-card .eye-btn { width: 20px; height: 20px; font-size: 10px; top: 3px; right: 3px; }
 .pay-card.sel .card { outline: 3px solid var(--gold-2); outline-offset: 2px; }

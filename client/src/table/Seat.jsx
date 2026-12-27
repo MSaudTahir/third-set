@@ -86,10 +86,10 @@ export default function Seat({ player, view, mine, mat, px, icon, colour, away, 
           const no = mine && refuses?.(setDesc);
           return (
             <div
-              key={i}
+              key={`${s.color}-${sets.slice(0, i).filter((x) => x.color === s.color).length}`} // not its place in the row: that changes when a set before it goes
               className={`felt-stack${full ? ' full' : ''}${valid(setDesc) ? ' targetable' : ''}${no ? ' refuses' : ''}`}
               style={{ left: (i % cols) * (CW + GAP), top: tops[Math.floor(i / cols)], width: CW, height: tall, '--sc': COLORS[s.color].hex }} // the whole set catches a tap or a drop
-              data-part={s.cards[0]}
+              data-part="set"
               data-drop="set"
               data-pid={pid}
               data-color={s.color}

@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'city',
   name: 'Main Street',
+  about: 'Shops, seaside, parks and skyline, with railways running between them. Build townhouses, then a Grand Hotel.',
   unit: 'k', coin: 'grand', coins: 'grand',
   sets: `
     Old Town #8a5c42: Cobbler Court, Laundry Lane

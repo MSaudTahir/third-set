@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'movie',
   name: 'Big Screen',
+  about: 'Every shelf of the film library, from silent comedy to monsters. Pay in tickets, recast a scene, or shout Cut!',
   unit: 't', coin: 'ticket',
   sets: `
     Silent #8f6d55: Hand Crank, Title Card

@@ -1,11 +1,13 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/corporate.js';
 import { arrows, eyes, smile, spark } from './bits.js';
 
 const person = (x, y, k, top, skin = 'F', hair = 'N') => `t ${x} ${y} 0 ${k};p M-16 26 Q-16 6 0 6 Q16 6 16 26 Z ${top};c 0 -6 11 ${skin};p M-11 -7 Q-11 -19 0 -19 Q11 -19 11 -7 Q0 -13 -11 -7 Z ${hair};${eyes(0, -4, 4, 1.6)};/`;
 const desk = 'r -58 34 116 8 2 N;l M-48 42 V54 M48 42 V54 K 5';
 
 export default deck({
-  font: 'plain', frame: 'print', meter: 'cols', badge: 'tag', lit: '#f2a93b', night: '#222b3d',
+  look,
+  font: 'plain', badge: 'tag', lit: '#f2a93b', night: '#222b3d',
   colours: { W: '#f7f5ef' },
   table: ['Meeting Table', '#a8754c', '#855636', '#4d2f1e', '#5b6780', '#1f2738'],
   board: {
@@ -19,14 +21,9 @@ export default deck({
     far: ['r -34 -150 68 150 0 B-;n 3 18 0;n 7 0 20;r -24 -140 10 12 0 C-;/;/', 'r -26 -110 52 110 0 S-;n 2 20 0;n 5 0 20;r -16 -100 10 12 0 W-;/;/', 'p M-30 0 V-170 L30 -140 V0 Z B-'],
     near: ['r -30 -90 60 90 0 D-;n 3 18 0;n 4 0 20;r -23 -82 10 12 0 Y-;/;/', 'r -40 -60 80 60 0 D-;n 4 18 0;n 2 0 22;r -32 -50 10 14 0 C-;/;/', 'r -3 -40 6 40 0 N-;c 0 -52 24 G-'],
   },
-  texture: 'n 10 22 0;l M0 0 V200 T 1.5;/;n 9 0 22;l M0 0 H200 T 1.5;/',
   sign: 'r -60 -52 120 104 5 S;r -55 -47 110 94 3 W;l M-30 52 L-40 70 M30 52 L40 70 K 5;c 0 -50 4 R',
   coin: 'c 0 0 19 W;p M0 0 V-19 A19 19 0 0 1 16.5 9.5 Z G;p M0 0 L16.5 9.5 A19 19 0 0 1 -16.5 9.5 Z O',
   wild: `t 0 6 0 1.55;p M-20 30 Q-20 8 0 8 Q20 8 20 30 Z B;p M-6 9 L0 26 L6 9 Z W;p M-3 12 H3 L4 26 L0 30 L-4 26 Z R-;c 0 -6 14 F;p M-14 -8 Q-14 -24 2 -22 Q16 -20 14 -8 Q4 -16 -14 -8 Z O;${eyes(0, -4, 5, 2)};${smile(0, 1, 4)};/;t 30 34 0;r -10 -16 20 22 3 W;l M-10 -10 h-5 v10 h5 K 3;/`,
-  marks: [
-    'r -14 -9 28 18 2 T-;', 'p M-9 -8 H7 V8 Q7 12 3 12 H-5 Q-9 12 -9 8 Z T-;l M8 -3 q8 0 0 9 T 3', 'p M-3 13 L-10 -4 L0 -14 L10 -4 L3 13 Z T-', 'n 3 10 0;r -13 2 7 10 1 T-;/;r -3 -5 7 17 1 T-;r 7 -13 7 25 1 T-',
-    'l M-4 -11 q-10 0 -10 7 t10 5 M4 11 q10 0 10 -7 t-10 -5 T 3.5', 'l M8 -10 L-8 10 T- 3.5;c -7 -7 4.5 T-;c 7 7 4.5 T-', 'p M-12 12 Q-14 -10 12 -12 Q14 10 -12 12 Z T-', 'r -14 -5 28 10 5 T-;n 3 11 0;r -14 -13 6 5 1 T-;r -14 8 6 5 1 T-;/', 'p M-13 -11 H13 V6 H0 L-7 13 V6 H-13 Z T-', 'a 4 0 0;r -2.5 -14 5 28 1 T-;/;c 0 0 8 T-',
-  ],
   pictures: {
     'Parcel Cart': 'r -40 -2 66 34 3 S;l M26 6 H40 L48 -30 K 6;r -34 -24 30 24 2 F;l M-19 -24 V0 O 5;r -2 -16 24 16 2 N;r -26 -44 24 20 2 O;l M-14 -44 V-24 W 4;c -28 40 9 K;c 16 40 9 K',
     'Stamp Machine': 'r -44 14 88 34 5 D;r -34 -4 68 20 3 S;g strike 0 10;r -8 -40 16 32 4 R;c 0 -42 12 R;r -18 -12 36 12 3 K;/;r -32 26 40 14 2 W;x -12 37 11 R PAID;c 30 32 5 G',

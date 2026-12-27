@@ -42,7 +42,7 @@ export function ring(spot, hex, { delay = 0, big = 1 } = {}) {
   if (!spot) return;
   const w = spot.w * 1.1;
   const h = w * 1.4;
-  bit('fx-ring', `width:${w}px;height:${h}px;border-color:${hex};border-radius:${w * 0.09}px`, [
+  bit('fx-ring', `width:${w}px;height:${h}px;border-color:${hex};border-radius:var(--card-r)`, [
     { transform: move(spot.x - w / 2, spot.y - h / 2, 'scale(0.9)'), opacity: 0.95 },
     { transform: move(spot.x - w / 2, spot.y - h / 2, `scale(${1 + 0.5 * big})`), opacity: 0 },
   ], { duration: 520, delay, easing: OUT });
@@ -101,7 +101,7 @@ export function shake(el, { delay = 0, by = 6 } = {}) {
 }
 // A card touching down gives a little under its own speed.
 export function settleIn(el) {
-  el?.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(0.985)', offset: 0.55 }, { transform: 'scale(1)' }], { duration: 190, composite: 'add', easing: 'ease-out' });
+  el?.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.965)', offset: 0.35 }, { transform: 'scale(1.012)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 230, composite: 'add', easing: 'ease-out' });
 }
 // A finished set: its cards jump one after another.
 export function wave(el) {

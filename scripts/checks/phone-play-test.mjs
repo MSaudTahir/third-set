@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost, toJoin } from '../lib/enter.mjs';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
 const browser = await chromium.launch({ executablePath: chromePath(), headless: true });
@@ -42,10 +42,10 @@ async function drag(page, id, to, end = 'touchEnd') {
 
 async function dressed() {
   const me = await open('Ann');
-  await me.click('text=Host a game');
+  await toHost(me); await me.click('text=Host a game');
   await me.waitForFunction(() => window.__mdStore.getState().lobby);
   const code = await me.evaluate(() => window.__mdStore.getState().lobby.roomId);
-  for (const n of ['Ben', 'Cat']) { const p = await open(n); await p.fill('#code-input', code); await p.click('.join-row button'); }
+  for (const n of ['Ben', 'Cat']) { const p = await open(n); await toJoin(p); await p.fill('#code-input', code); await p.click('.join-row button'); }
   await me.click('button:not([disabled]):has-text("Start Game")');
   await me.waitForSelector('.table-scene');
   await me.waitForTimeout(3000);
@@ -256,7 +256,7 @@ async function dressed() {
 // A real game, all by finger, answering whatever comes up. Fails if it ever gets stuck.
 async function real() {
   const me = await open('Zoe');
-  await me.click('text=Code only');
+  await toHost(me); await me.click('text=Code only');
   await me.click('text=Host a game');
   await me.waitForFunction(() => window.__mdStore.getState().lobby);
   const code = await me.evaluate(() => window.__mdStore.getState().lobby.roomId);

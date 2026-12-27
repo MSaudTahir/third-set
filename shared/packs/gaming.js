@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'gaming',
   name: 'Bonus Round',
+  about: 'Pixel worlds with dungeons, ice, puzzles and portals. Collect coins, trade items and send in the Final Boss.',
   unit: 'c', coin: 'coin',
   sets: `
     Dungeon #a1785f: Grumpy Slime, Torch Room

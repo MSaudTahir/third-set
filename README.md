@@ -171,6 +171,7 @@ bun scripts/checks/turn-test.mjs            # end-turn presses, stale prompts, c
 bun scripts/checks/practice-test.mjs        # playing the computer, offline too
 bun scripts/checks/guide-test.mjs           # the first game with hints, undo, speed, keyboard play
 bun scripts/checks/shared-test.mjs          # the table on a TV or tablet, phones holding only the hand
+bun scripts/checks/flights-test.mjs         # every way a card moves, frame by frame (run it alone)
 bun scripts/checks/cardart-test.mjs         # every card's text: overflow, overlap, hidden by art
 bun scripts/checks/zorder-test.mjs          # colour slots and settings really are on top
 bun scripts/checks/comforts-test.mjs        # help, sorting, dropping out, leaving and rematches
@@ -180,7 +181,7 @@ bun scripts/checks/phone-play-test.mjs      # playing by finger: drops, paying, 
 bun scripts/checks/bar-test.mjs             # the bottom bar in every state and width
 bun scripts/checks/rent-test.mjs            # charging rent by dropping the card on a set
 bun scripts/checks/server-abuse-test.mjs    # hostile requests can't read files or crash it
-bun scripts/checks/cardcase-test.mjs .      # the deck popup: screenshots and swapping a favourite
+bun scripts/checks/cardcase-test.mjs .      # the card browser: tabs, sheets, swapping a home card
 
 bun scripts/bot.mjs CODE 2                  # two scripted opponents join your game on port 3400
 bun test                                    # includes test/illegal.test.js: every illegal move

@@ -8,7 +8,7 @@ import Icon from '../../ui/Icon.jsx';
 
 const REST = [-24, -12];
 
-// Every deck on a shelf. Tapping one makes it yours; the box beside it can be turned and opened.
+// Every deck on a shelf. Tapping one makes it yours; the box beside them turns when dragged and opens when tapped.
 export default function DecksTab({ onCards }) {
   const packId = useAppStore((s) => s.packId);
   const choosePack = useAppStore((s) => s.choosePack);
@@ -17,8 +17,9 @@ export default function DecksTab({ onCards }) {
   const box = useRef(null);
   const pack = PACKS.find((p) => p.id === packId);
 
+  function lid() { setOpened(!opened); box.current.turnTo(REST[0], opened ? REST[1] : -28); }
   async function pick(id) {
-    if (id === packId) { box.current.flip(); return; }
+    if (id === packId) { lid(); return; }
     setWanted(id); setOpened(false);
     await choosePack(id);
     setWanted((w) => (w === id ? null : w));
@@ -26,13 +27,11 @@ export default function DecksTab({ onCards }) {
   return (
     <div className="decks-tab">
       <section className="decks-held">
-        <Turntable key={packId} ref={box} className="held-box" label={`${pack.name} box`} rest={REST} from={[-100, -12]}><DeckBox id={packId} open={opened} /></Turntable>
+        <Turntable key={packId} ref={box} className="held-box" label={`${pack.name} box, ${opened ? 'open' : 'closed'}`} onTap={lid} rest={REST} from={[-100, -12]}><DeckBox id={packId} open={opened} /></Turntable>
         <div className="held-text">
           <strong>{pack.name}</strong>
-          <div className="held-tools">
-            <button className="btn small home-deck" onClick={() => onCards(null)}><Icon name="cards" size={15} /> See every card</button>
-            <button className="btn ghost small" onClick={() => { setOpened(!opened); box.current.turnTo(REST[0], opened ? REST[1] : -28); }}>{opened ? 'Close box' : 'Open box'}</button>
-          </div>
+          <p className="held-about">{pack.about}</p>
+          <button className="btn small home-deck" onClick={() => onCards(null)}>See cards <Icon name="right" size={15} /></button>
         </div>
       </section>
       <div className="glass shelf-boxes scroll-y">

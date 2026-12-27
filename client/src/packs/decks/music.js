@@ -1,11 +1,13 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/music.js';
 import { arrows, eyes, smile, spark, wheel } from './bits.js';
 
 const note = (x, y, c = 'W', k = 1) => `t ${x} ${y} 0 ${k};o M4 0 V-22 L14 -17 ${c} 4;e -1 1 6 5 ${c};/`;
 const keys = (x, y, n, w, h) => `n ${n} ${w} 0;r ${x} ${y} ${w} ${h} 1 W;/;n ${n - 1} ${w} 0;r ${x + w * 0.7} ${y} ${w * 0.6} ${h * 0.6} 1 K-;/`;
 
 export default deck({
-  font: 'round', frame: 'plate', meter: 'blocks', badge: 'disc', lit: '#ff8a3d', night: '#2a1a3e',
+  look,
+  font: 'round', badge: 'disc', lit: '#ff8a3d', night: '#2a1a3e',
   table: ['Spinning Record', '#3a3448', '#26212f', '#121017', '#e0763c', '#5a2246'],
   board: {
     floor: [4000, 4000, 'c 0 0 1 T~'],
@@ -18,14 +20,9 @@ export default deck({
     far: ['r -40 -130 80 130 6 P-;c 0 -90 26 K-;c 0 -34 20 K-', 'p M-60 -160 L60 -160 L20 0 H-20 Z Y~', 'r -34 -100 68 100 6 D-;c 0 -66 22 K-;c 0 -22 14 K-'],
     near: ['c 0 -60 13 F-;p M-20 0 V-30 Q-20 -46 0 -46 Q20 -46 20 -30 V0 Z M-;l M-18 -36 L-34 -80 M18 -36 L34 -80 M- 9', 'c 0 -54 13 N-;p M-20 0 V-26 Q-20 -42 0 -42 Q20 -42 20 -26 V0 Z C-;l M18 -34 L30 -76 C- 9', 'r -3 -84 6 84 0 S-;c 0 -92 12 S-;l M-18 0 H18 S- 6', 'c 0 -58 13 F-;p M-20 0 V-30 Q-20 -45 0 -45 Q20 -45 20 -30 V0 Z O-;l M-17 -34 L-28 -74 M17 -34 L28 -74 O- 9'],
   },
-  texture: 'n 5 0 34;n 4 0 7;l M-10 26 Q50 10 100 26 T210 26 T 1.6;/;/',
   sign: 'r -62 -54 124 108 10 K;r -57 -49 114 98 6 O;r -50 52 14 14 3 K;r 36 52 14 14 3 K',
   coin: 'c 0 0 19 K;c 0 0 13 D-;c 0 0 7.5 O-;c 0 0 2 W-;p M0 0 L-13 -11 A17 17 0 0 1 -5 -16 Z W~',
   wild: `p M-30 40 Q-30 12 0 12 Q30 12 30 40 Z O;c 0 -12 22 F;p M-23 -14 Q-24 -40 0 -38 Q24 -40 23 -14 Q10 -26 -23 -14 Z P;r -18 -15 16 11 3 K-;r 2 -15 16 11 3 K-;l M-4 -11 H4 K 3;${smile(0, 1, 7)};o M-24 -12 Q-30 -46 0 -46 Q30 -46 24 -12 K 4;r -30 -18 9 18 4 R;r 21 -18 9 18 4 R`,
-  marks: [
-    'c -4 6 7 T-;c 3 -4 5 T-;l M5 -6 L13 -14 T 3', 'e -3 8 6 4.5 T-;l M3 8 V-12 L11 -7 T 3', 's 0 0 13 T-', 'n 4 7 0;l M-11 -12 V12 T 2.6;/', 'p M4 -14 L-10 3 H-1 L-5 14 L10 -4 H1 Z T-',
-    'p M-13 -3 H0 L12 -11 V11 L0 3 H-13 Z T-', 'c -7 0 6 T-;c 8 0 4 T-', 'n 3 9 0;r -13 -12 7 24 1 T-;/', 'p M0 -13 L3 -4 H13 L5 2 L8 12 L0 6 L-8 12 L-5 2 L-13 -4 H-3 Z T-', 'l M-10 -12 V12 M0 -12 V12 M10 -12 V12 T 2;r -14 -6 8 6 1 T-;r -4 2 8 6 1 T-;r 6 -10 8 6 1 T-',
-  ],
   pictures: {
     'Street Guitar': 'g sway 0 20;t 0 4 32;r -5 -62 10 50 2 N;r -8 -68 16 14 3 K;p M-15 -14 Q-20 2 -14 6 Q-28 14 -24 32 Q-18 48 0 48 Q18 48 24 32 Q28 14 14 6 Q20 2 15 -14 Q0 -22 -15 -14 Z O;c 0 10 9 K;r -10 26 20 5 2 N;l M-2.5 -58 V28 M2.5 -58 V28 W 1.4;/;/;' + note(44, -20, 'Y'),
     Harmonica: `t 0 4 -10;r -50 -14 100 30 8 S;r -46 -8 92 18 4 D;n 8 11 0;r -42 -4 7 10 1 K;/;/;g bob;${note(-30, -28, 'Y')};${note(6, -34, 'W', 0.8)};${note(36, -30, 'Y', 1.1)};/`,

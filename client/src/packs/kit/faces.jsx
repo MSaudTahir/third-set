@@ -1,9 +1,9 @@
 import { W, H, FONT, FONTS, districtHex, fitSize, inkOn, mix, wrapText } from '../../cards/cardArt.js';
-import { COLORS, moneyWords } from '../active.js';
+import { COLORS, moneyWords, PROPERTY_NAMES } from '../active.js';
 import { Art, PALETTE, tints } from './draw.jsx';
 
-// The card faces of every deck written in the drawing language. A deck picks one of three frames, a
-// rent meter, a corner badge and a font; its own drawings do the rest.
+// The card faces of every deck written in the drawing language. A deck brings a place for each set, a
+// name plate, a foot, a way of drawing rent and a font (looks/<id>.js), and the pictures themselves.
 const BADGES = {
   disc: 'c 0 0 17 K-;c 0 0 14.5 W-',
   tag: 'r -17 -17 34 34 7 K-;r -14 -14 28 28 5 W-',
@@ -23,6 +23,9 @@ function balance(text, most) {
   }
   return best;
 }
+
+// Darker, and still a hex colour, so it can be mixed again.
+const darker = (hex, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
 
 export function makeFaces(deck) {
   const pal = { ...PALETTE, ...deck.colours };
@@ -47,92 +50,101 @@ export function makeFaces(deck) {
     const fs = fitSize(lines, width, size, font);
     return (
       <text textAnchor={anchor} fontSize={fs} fontWeight="800" fill={fill}>
-        {lines.map((l, i) => <tspan key={i} x={x} y={y + (i - (lines.length - 1) / 2) * (fs + 2) + fs * 0.35}>{l}</tspan>)}
+        {lines.map((l, i) => <tspan key={i} x={x} y={y + (i - (lines.length - 1) / 2) * (fs + 1) + fs * 0.35}>{l}</tspan>)}
       </text>
     );
   };
+  const { look } = deck;
+  const dark = !!look.dark;
 
-  // One small repeating mark per set, so a set never depends on its colour alone.
-  const Pattern = ({ district, fill, x = 0, y = 0, cols = 5, rows = 3, scale = 1 }) => {
-    const src = deck.marks[Object.keys(COLORS).indexOf(district)];
-    return Array.from({ length: rows * cols }, (_, i) => (
-      <Art key={i} src={src} edge={0} pal={{ ...pal, T: fill }} tag={fill}
-        transform={`translate(${x + ((i % cols) * 40 + 20) * scale} ${y + (Math.floor(i / cols) * 44 + 22) * scale}) scale(${scale})`} />
-    ));
+  // The name beside the badge, on whatever this deck writes names on.
+  const Name = ({ text, hex, flat }) => {
+    const width = 142 - (look.narrow || 0) - (look.nudge || 0);
+    const one = fitSize([text], width, 19, font) >= 14.5;
+    const fill = look.ink === 'K' ? INK : (flat && !look.plaque ? '' : look.ink) || inkOn(hex);
+    const x = look.plaque ? 117 + (look.nudge || 0) / 2 - (look.narrow || 0) / 2 : 46;
+    return (
+      <>
+        {look.plaque && <Art src={look.plaque} edge={0} pal={tinted(hex)} tag="name" />}
+        <Title lines={one ? [text] : wrapText(text, 11)} x={x} y={24} width={width} size={one ? 19 : 16.5} fill={fill} anchor={look.plaque ? 'middle' : 'start'} />
+      </>
+    );
+  };
+
+  // Every set has a place of its own. Cards of one set see it from different spots, so no two
+  // cards share a background.
+  const spots = ['', `translate(${W} 0) scale(-1 1)`, 'translate(-46 0) scale(1.26)', `translate(${W + 34} 0) scale(-1.2 1.2)`];
+  const Scene = ({ district, nth = 0, flat = false }) => {
+    const hex = districtHex(district), pal2 = tinted(hex), src = look.places[Object.keys(COLORS).indexOf(district)];
+    if (flat) return (
+      <g>
+        {look.plaque && <Art src={look.sky} edge={0} pal={pal2} tag="s" transform="translate(0 -64)" />}
+        {[0, 1].map((i) => <Art key={i} src={src} edge={0} pal={pal2} tag="s" transform={`translate(${i ? 200 : 0} 50) scale(${i ? -0.5 : 0.5} 0.5)`} />)}
+        {!look.plaque && <rect width={W} height="60" fill={hex} opacity="0.45" />}
+      </g>
+    );
+    return (
+      <g>
+        <Art src={look.sky} edge={0} pal={pal2} tag="s" transform={nth % 2 ? spots[1] : ''} />
+        <g transform="translate(0 156)"><Art src={src} edge={0} pal={pal2} tag="s" transform={spots[nth]} /></g>
+        <Art src={look.ground} edge={0} pal={pal2} tag="s" transform="translate(0 156)" />
+      </g>
+    );
   };
 
   // Rent climbs by one step for each card held; the last step is lit, because the set is complete.
-  const Meter = ({ district, base, step, dark, x = 16, width = W - 32 }) => {
+  const Meter = ({ district, base, step, x = 16, width = W - 32 }) => {
     const { rent, size } = COLORS[district];
-    const gap = 6, w = (width - gap * (size - 1)) / size, hex = districtHex(district);
+    const gap = 7, w = (width - gap * (size - 1)) / size, hex = districtHex(district);
     return rent.map((r, i) => {
-      const done = i === size - 1, left = x + i * (w + gap), mid = left + w / 2, top = base - (i + 1) * step;
-      const fill = done ? LIT : mix(hex, dark ? '#ffffff' : INK, dark ? 0.12 : 0.1);
-      const cls = done ? 'm-twinkle' : '';
+      const done = i === size - 1, left = x + i * (w + gap), h = (i + 1) * step + (look.lift || 0);
+      const Q = done ? LIT : mix(hex, dark ? '#ffffff' : INK, dark ? 0.15 : 0.08), J = mix(done ? LIT : hex, INK, 0.42);
       return (
         <g key={i}>
-          {deck.meter === 'cols' && <path className={cls} d={`M${left} ${base} V${top + 5} a5 5 0 0 1 5 -5 H${left + w - 5} a5 5 0 0 1 5 5 V${base} Z`} fill={fill} />}
-          {deck.meter === 'blocks' && Array.from({ length: i + 1 }, (_, k) => <path key={k} className={done ? `m-twinkle m-d${k}` : ''} d={`M${left} ${base - k * step - 2} h${w} v${2 - step} h${-w} Z`} fill={fill} />)}
-          {deck.meter === 'pips' && Array.from({ length: i + 1 }, (_, k) => <path key={k} className={done ? `m-twinkle m-d${k}` : ''} d={`M${mid - step * 0.4} ${base - (k + 0.5) * step} a${step * 0.4} ${step * 0.4} 0 1 0 ${step * 0.8} 0 a${step * 0.4} ${step * 0.4} 0 1 0 ${-step * 0.8} 0 Z`} fill={fill} stroke={dark ? 'none' : INK} strokeWidth="1.5" />)}
-          <text x={mid} y={top - 4} textAnchor="middle" fontSize="17" fontWeight="800" fill={dark ? (done ? LIT : PAPER) : INK}>{r}</text>
+          <g className={done ? 'm-twinkle' : ''}><Art src={look.meter(w, h, i, done)} edge={dark ? 0 : 2} pal={{ ...pal, Q, J }} tag={Q} transform={`translate(${left} ${base})`} /></g>
+          <text x={left + w / 2} y={base - h - 4 - (look.lift ? 3 : 0)} textAnchor="middle" fontSize="17" fontWeight="800" fill={dark ? (done ? LIT : PAPER) : INK}>{r}</text>
         </g>
       );
     });
   };
 
-  const Picture = ({ card, x, y, scale = 1 }) => (
-    <Art src={deck.pictures[card.name]} pal={tinted(districtHex(card.colors[0]))} transform={`translate(${x} ${y}) scale(${scale})`} />
-  );
-
-  // Name on a dark strip along the top, picture, rent on a dark panel.
-  const Strip = ({ card, k, hex }) => (
-    <Face bg={hex}>
-      <Pattern district={k} fill={mix(hex, INK, 0.13)} y={46} />
-      <Picture card={card} x={100} y={112} />
-      <rect width={W} height="44" fill={INK} /><rect y="44" width={W} height="3" fill={mix(hex, '#ffffff', 0.45)} />
-      <rect y="178" width={W} height={H - 178} fill={INK} /><rect y="178" width={W} height="3" fill={mix(hex, INK, 0.45)} />
-      <Title lines={wrapText(card.name, 12)} x={50} y={22} width={W - 60} size={18} fill={PAPER} anchor="start" />
-      <text x="16" y="198" fontSize="11" fontWeight="700" fill={mix(hex, '#ffffff', 0.6)}>{COLORS[k].name} rent</text>
-      <Meter district={k} base={270} step={COLORS[k].size > 3 ? 13 : 16} dark />
-      <Badge value={card.value} />
-    </Face>
-  );
-  // A framed print on paper, with its name underneath.
-  const Print = ({ card, k, hex }) => (
-    <Face bg={PAPER}>
-      <rect x="9" y="9" width={W - 18} height="140" rx="7" fill={hex} />
-      <g transform="translate(9 9)"><Pattern district={k} fill={mix(hex, INK, 0.12)} x={-9} y={4} /></g>
-      <Picture card={card} x={104} y={80} scale={1.02} />
-      <path d={`M9 9 H${W - 9} V149 H9 Z`} fill="none" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-      <Title lines={[card.name]} y={165} width={W - 26} size={21} fill={INK} />
-      <text x={W / 2} y="191" textAnchor="middle" fontSize="11" fontWeight="700" fill={mix(hex, INK, 0.5)}>{COLORS[k].name} rent</text>
-      <Meter district={k} base={271} step={COLORS[k].size > 3 ? 13 : 16} />
-      <Badge value={card.value} />
-    </Face>
-  );
-  // The picture fills the card and the numbers sit on a plate at the foot.
-  const Plate = ({ card, k, hex }) => (
-    <Face bg={hex}>
-      <Pattern district={k} fill={mix(hex, INK, 0.12)} rows={4} />
-      <Picture card={card} x={100} y={100} scale={1.12} />
-      <rect x="7" y="170" width={W - 14} height={H - 177} rx="10" fill={PAPER} stroke={INK} strokeWidth="3" />
-      <Title lines={[card.name]} y={185} width={W - 34} size={18} fill={INK} />
-      <Meter district={k} base={267} step={COLORS[k].size > 3 ? 11 : 14} />
-      <Title lines={[COLORS[k].name]} x={W - 12} y={19} width={130} size={16} fill={inkOn(hex)} anchor="end" />
-      <Badge value={card.value} />
-    </Face>
-  );
-  const Frame = { strip: Strip, print: Print, plate: Plate }[deck.frame];
-  const darkHalf = deck.frame === 'strip';
+  const Street = ({ card, k, hex }) => {
+    const nth = PROPERTY_NAMES[k].indexOf(card.name);
+    const [px, py, ps] = look.at || [102, 109, 1.02];
+    const [turn, sx, sy, sw, sh] = look.snap || [];
+    const id = `snap-${deck.night.slice(1)}`;
+    return (
+      <Face bg={hex}>
+        {look.snap ? (
+          <>
+            <Art src="n 10 20 0;r 0 0 10 180 0 u-;/;n 9 0 20;r 0 0 200 10 0 u~;/" edge={0} pal={tinted(hex)} tag="s" />
+            <Art src={look.under} edge={0} pal={tinted(hex)} tag="s" />
+            <clipPath id={id}><rect x={sx - sw / 2} y={sy - sh / 2} width={sw} height={sh} /></clipPath>
+            <g transform={`rotate(${turn} ${sx} ${sy})`}><g clipPath={`url(#${id})`}><rect width={W} height="180" fill={hex} /><Scene district={k} nth={nth} /></g></g>
+          </>
+        ) : <Scene district={k} nth={nth} />}
+        <Art src={deck.pictures[card.name]} pal={tinted(hex)} transform={`translate(${px} ${py}) scale(${ps})`} />
+        {look.over && <Art src={look.over} edge={0} pal={tinted(hex)} tag="s" />}
+        <Art src={look.foot} edge={0} pal={tinted(hex)} tag="s" transform="translate(0 178)" />
+        <Name text={card.name} hex={hex} />
+        <text x="16" y={209 - (look.lift || 0)} fontSize="11" fontWeight="700" fill={dark ? mix(hex, '#ffffff', 0.6) : mix(hex, INK, 0.6)}>{COLORS[k].name} rent</text>
+        <Meter district={k} base={271} step={COLORS[k].size > 3 ? 12.5 : 15.5} />
+        <Badge value={card.value} />
+      </Face>
+    );
+  };
 
   const Half = ({ district, value }) => {
-    const hex = districtHex(district);
+    const hex = districtHex(district), id = `half-${district}`;
     return (
       <g>
-        <rect width={W} height={H / 2} fill={darkHalf ? INK : PAPER} />
-        <rect width={W} height="44" fill={hex} /><Pattern district={district} fill={mix(hex, INK, 0.16)} cols={5} rows={1} />
-        <Title lines={[COLORS[district].name]} x={50} y={23} width={W - 62} size={21} fill={inkOn(hex)} anchor="start" />
-        <Meter district={district} base={131} step={COLORS[district].size > 3 ? 13 : 15} dark={darkHalf} />
+        <clipPath id={id}><rect width={W} height={H / 2} /></clipPath>
+        <g clipPath={`url(#${id})`}>
+          <rect width={W} height="60" fill={hex} /><Scene district={district} flat />
+          <Art src={look.foot} edge={0} pal={tinted(hex)} tag="s" transform="translate(0 50)" />
+        </g>
+        <Name text={COLORS[district].name} hex={hex} flat />
+        <Meter district={district} base={132} step={COLORS[district].size > 3 ? 11 : 13} />
         <Badge value={value} />
       </g>
     );
@@ -147,30 +159,32 @@ export function makeFaces(deck) {
       </Face>
     );
   };
-  // Any set at all: the ten colours fan out behind the deck's own mascot.
+  // Any set at all: the ten colours, arranged the deck's own way, behind its mascot.
+  const spectrum = () => Object.fromEntries(Object.keys(COLORS).map((k, i) => [i, districtHex(k)]));
   const Any = ({ card, color }) => (
     <Face bg={deck.night}>
-      {Object.keys(COLORS).map((k, i) => {
-        const p = (d) => `${100 + Math.cos(((i + d) * Math.PI) / 5 - Math.PI / 2) * 170} ${116 + Math.sin(((i + d) * Math.PI) / 5 - Math.PI / 2) * 170}`;
-        return <path key={k} className={`m-twinkle m-d${i % 4}`} d={`M100 116 L${p(-0.5)} L${p(0.5)} Z`} fill={districtHex(k)} />;
-      })}
-      <circle cx="100" cy="116" r="62" fill={deck.night} stroke={INK} strokeWidth="4" />
-      <Art src={deck.wild} pal={pal} transform="translate(100 116)" />
-      <rect y="194" width={W} height={H - 194} fill={PAPER} /><rect y="194" width={W} height="4" fill={INK} />
-      <Title lines={[card.name]} y={213} width={W - 24} size={21} fill={INK} />
+      <Art src={look.any} edge={0} pal={{ ...pal, ...spectrum() }} tag={`any-${deck.night}`} transform="translate(0 92)" />
+      <circle cx="100" cy="104" r="57" fill={deck.night} stroke={LIT} strokeWidth="4" />
+      <Art src={deck.wild} pal={pal} transform="translate(100 104) scale(0.92)" />
+      <g transform="translate(0 194)"><rect width={W} height={H - 194} fill={look.paper || PAPER} /><Art src={look.edge} edge={0} pal={tinted(deck.night)} tag="s" /></g>
+      <Title lines={[card.name]} y={214} width={W - 24} size={21} fill={INK} />
       {color ? (
         <><rect x="12" y="230" width={W - 24} height="40" rx="7" fill={districtHex(color)} stroke={INK} strokeWidth="2.5" /><Title lines={[COLORS[color].name]} y={250} width={W - 46} size={20} fill={inkOn(districtHex(color))} /></>
       ) : (
-        <text textAnchor="middle" fontSize="12" fontWeight="600" fill={INK}><tspan x={W / 2} y="244">Fits any set.</tspan><tspan x={W / 2} y="260">Never spent as money.</tspan></text>
+        <text textAnchor="middle" fontSize="12" fontWeight="600" fill={INK}><tspan x={W / 2} y="245">Fits any set.</tspan><tspan x={W / 2} y="261">Never spent as money.</tspan></text>
       )}
     </Face>
   );
 
-  const Caption = ({ title, text }) => (
+  const Stage = ({ bg }) => <Art src={look.stage} edge={0} pal={tinted(bg)} tag="s" />;
+  const Paper = ({ y, bg }) => (
+    <g transform={`translate(0 ${y})`}><rect width={W} height={H - y} fill={look.paper || PAPER} /><Art src={look.edge} edge={0} pal={tinted(bg)} tag="s" /></g>
+  );
+  const Caption = ({ title, text, bg }) => (
     <>
-      <rect y="180" width={W} height={H - 180} fill={PAPER} /><rect y="180" width={W} height="4" fill={INK} />
-      <Title lines={[title]} y={203} width={W - 24} size={22} fill={INK} />
-      <text textAnchor="middle" fontSize="12" fontWeight="600" fill={mix(INK, PAPER, 0.15)}>{balance(text, deck.font === 'mono' ? 23 : 28).map((l, i) => <tspan key={i} x={W / 2} y={231 + i * 15}>{l}</tspan>)}</text>
+      <Paper y={180} bg={bg} />
+      <Title lines={[title]} y={204} width={W - 24} size={22} fill={INK} />
+      <text textAnchor="middle" fontSize="12" fontWeight="600" fill={mix(INK, PAPER, 0.15)}>{balance(text, deck.font === 'mono' ? 23 : 28).map((l, i) => <tspan key={i} x={W / 2} y={232 + i * 15}>{l}</tspan>)}</text>
     </>
   );
 
@@ -179,15 +193,15 @@ export function makeFaces(deck) {
       if (card.colors === 'any') return <Any card={card} color={color} />;
       if (card.wild) return <Both card={card} color={color} />;
       const k = card.colors[0];
-      return <Frame card={card} k={k} hex={districtHex(k)} />;
+      return <Street card={card} k={k} hex={districtHex(k)} />;
     },
     action({ card }) {
       const [bg, src] = deck.actions[card.action];
       return (
         <Face bg={pal[bg] || bg}>
-          <g opacity="0.13"><Art src={deck.texture} edge={0} pal={{ ...pal, T: '#ffffff' }} tag="tex" /></g>
+          <Stage bg={pal[bg] || bg} />
           <Art src={src} pal={{ ...pal, ...tints(pal[bg] || bg, INK) }} transform="translate(104 100) scale(1.08)" />
-          <Caption title={card.name} text={card.desc} /><Badge value={card.value} />
+          <Caption title={card.name} text={card.desc} bg={pal[bg] || bg} /><Badge value={card.value} />
         </Face>
       );
     },
@@ -195,16 +209,16 @@ export function makeFaces(deck) {
       const any = card.colors === 'any', keys = any ? Object.keys(COLORS) : card.colors, h = 84 / keys.length;
       return (
         <Face bg={deck.night}>
-          <g opacity="0.13"><Art src={deck.texture} edge={0} pal={{ ...pal, T: '#ffffff' }} tag="tex" /></g>
+          <Stage bg={deck.night} />
           <Art src={deck.sign} pal={pal} transform="translate(108 98)" />
           {keys.map((k, i) => (
             <g key={k}>
               <rect className={any ? `m-twinkle m-d${i % 4}` : ''} x="57" y={56 + i * h} width="102" height={h} fill={districtHex(k)} />
-              {!any && <><Pattern district={k} fill={mix(districtHex(k), INK, 0.14)} x={57} y={57 + i * h} cols={3} rows={1} scale={0.85} /><Title lines={[COLORS[k].name]} x={108} y={56 + (i + 0.5) * h} width={92} size={18} fill={inkOn(districtHex(k))} /></>}
+              {!any && <><Title lines={[COLORS[k].name]} x={108} y={56 + (i + 0.5) * h} width={92} size={18} fill={inkOn(districtHex(k))} /></>}
             </g>
           ))}
           <path d="M57 56 h102 v84 h-102 Z" fill="none" stroke={INK} strokeWidth="3" />
-          <Caption title={any ? 'Rent, any set' : card.name} text={card.desc} /><Badge value={card.value} />
+          <Caption title={any ? 'Rent, any set' : card.name} text={card.desc} bg={deck.night} /><Badge value={card.value} />
         </Face>
       );
     },
@@ -213,13 +227,14 @@ export function makeFaces(deck) {
       const rows = { 1: [1], 2: [2], 3: [3], 4: [2, 2], 5: [2, 3], 10: [5, 5] }[card.value];
       const k = card.value === 1 ? 2 : card.value === 2 ? 1.5 : card.value === 3 ? 1.15 : card.value === 10 ? 0.74 : 1.05;
       const hue = { 1: 'lightblue', 2: 'green', 3: 'yellow', 4: 'pink', 5: 'darkblue', 10: 'red' }[card.value];
+      const tone = darker(districtHex(hue), 0.78);
       return (
-        <Face bg={mix(districtHex(hue), INK, 0.3)}>
-          <g opacity="0.13"><Art src={deck.texture} edge={0} pal={{ ...pal, T: '#ffffff' }} tag="tex" /></g>
+        <Face bg={tone}>
+          <Stage bg={tone} />
           {rows.flatMap((n, r) => Array.from({ length: n }, (_, i) => (
             <Art key={`${r}${i}`} src={deck.coin} pal={pal} transform={`translate(${102 + (i - (n - 1) / 2) * 48 * k} ${112 + (r - (rows.length - 1) / 2) * 62 * k}) scale(${k})`} />
           )))}
-          <rect y="196" width={W} height={H - 196} fill={PAPER} /><rect y="196" width={W} height="4" fill={INK} />
+          <Paper y={196} bg={tone} />
           <Title lines={[moneyWords(card.value)]} y={239} width={W - 30} size={34} fill={INK} />
           <Badge value={card.value} />
         </Face>

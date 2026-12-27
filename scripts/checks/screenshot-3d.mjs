@@ -2,7 +2,7 @@
 // interesting states (home, lobby, table, targeting, pay tray, card viewer, phone, seat styles, faces).
 // Usage: node scripts/checks/screenshot-3d.mjs http://localhost:3400 <outDir>
 import { chromePath } from '../lib/chrome.mjs';
-import { enter } from '../lib/enter.mjs';
+import { enter, toHost } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 import WebSocket from 'ws';
 
@@ -91,7 +91,7 @@ await page.waitForTimeout(250);
 await page.screenshot({ path: `${out}/01-home.png` });
 console.log('01-home');
 
-await page.click('text=Host a game');
+await toHost(page); await page.click('text=Host a game');
 await page.waitForSelector('.code-tile');
 const code = (await page.locator('.code-tile').allTextContents()).join('');
 console.log('room', code);
@@ -226,12 +226,6 @@ await page.locator('.theme-grid .theme-swatch').nth(1).click();
 await page.waitForTimeout(600);
 await page.screenshot({ path: `${out}/14-theme.png` });
 console.log('14-theme');
-await page.locator('.seg button:has-text("Floating")').click();
-await page.waitForTimeout(700);
-await page.screenshot({ path: `${out}/15-floating-seats.png` });
-console.log('15-floating-seats');
-await page.locator('.seg button:has-text("Flat on table")').click();
-await page.waitForTimeout(600);
 await page.locator('.menu-wrap > button').click();
 await page.waitForTimeout(300);
 

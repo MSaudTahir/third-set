@@ -52,18 +52,17 @@ function Help() {
   return <AnimatePresence>{open && <HowTo rules={rules} onClose={() => showHelp(false)} />}</AnimatePresence>;
 }
 
-// The scenery stays put while the screens in front of it change, and dissolves between packs.
+// The scenery stays put while the screens in front of it change, and dissolves between packs. During
+// a game it sinks and dims, behind the hand.
 function Scenery() {
   const screen = useAppStore((s) => s.screen);
   const packId = useAppStore((s) => s.packId);
   const { Backdrop } = packArt();
   return (
     <AnimatePresence initial={false}>
-      {screen !== 'game' && (
-        <motion.div key={packId} className="scenery" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
-          <Backdrop />
-        </motion.div>
-      )}
+      <motion.div key={packId} className={`scenery${screen === 'game' ? ' at-table' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
+        <Backdrop />
+      </motion.div>
     </AnimatePresence>
   );
 }

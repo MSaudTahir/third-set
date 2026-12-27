@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'trains',
   name: 'Night Express',
+  about: 'Steam, freight and high speed, with stations and signals along the line. Fares are due when the Inspector calls.',
   unit: 'f', coin: 'fare',
   sets: `
     Freight #8f6548: Log Wagon, Coal Truck

@@ -3,6 +3,7 @@
 export default {
   id: 'lantern-row',
   name: 'Lantern Row',
+  about: 'A town of lamplit streets after dark, from the Millpond to the Harbour. Debts are paid in glims, and Not Tonight stops anything.',
   unit: 'g',
   money: (n) => `${n} ${n === 1 ? 'glim' : 'glims'}`,
   // One street per card in the set.

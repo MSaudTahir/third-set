@@ -55,7 +55,8 @@ export default function Hand({ ids, playable, armedId, selected = [], awayId, se
   const R = clamp(width * 0.95, cw * 4.2, 1100);
   const maxDelta = Math.max(0.5, (n - 1) / 2);
   // The outermost card is tilted, so it needs more than half its flat width at the edge.
-  const edge = (cw * Math.cos(0.36) + cw * 1.42 * Math.sin(0.36)) / 2;
+  const lean = clamp((width - cw) / 2 / R, 0, 0.36);
+  const edge = (cw * Math.cos(lean) + cw * 1.42 * Math.sin(lean)) / 2;
   const wheelSpacing = clamp((width / 2 - edge) / maxDelta, cw * 0.18, cw * 0.55);
   // In row mode the cards share the available width, overlapping only when they have to.
   const rowSpacing = n > 1 ? Math.min(cw + 12, Math.max(cw * 0.42, (width - cw - 40) / (n - 1))) : 0;
@@ -66,9 +67,11 @@ export default function Hand({ ids, playable, armedId, selected = [], awayId, se
   // How far from the middle a card may sit before it is off the screen: the wheel shows as many
   // cards as actually fit and leaves the rest to the ◂ n / n ▸ counters.
   const maxAd = rowMode ? Infinity : Math.max(1.4, (width - cw * 0.95) / 2 / Math.max(spacing, 1));
-  useEffect(() => { setRot(null); }, [n, rowMode]);
-  // The card a hint is about has to be in sight.
-  useEffect(() => { const i = ids.indexOf(hintId); if (i >= 0 && !rowMode) setRot(i); }, [hintId, n, rowMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Set while rendering, not after: cards on their way here aim for where they will lie.
+  const [shape, setShape] = useState({ n, rowMode });
+  if (shape.n !== n || shape.rowMode !== rowMode) { setShape({ n, rowMode }); setRot(null); }
+  // The card a hint is about has to be in sight. The hand only turns for it when it is not.
+  useEffect(() => { const i = ids.indexOf(hintId); if (i >= 0 && !rowMode && Math.abs(i - rotC) > maxAd) setRot(i); }, [hintId, n, rowMode, maxAd]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // At most one move per screen refresh, however often the finger reports.
   function spinTo(value) {
@@ -265,7 +268,7 @@ export default function Hand({ ids, playable, armedId, selected = [], awayId, se
             onFocus={(e) => { if (!rowMode && e.currentTarget.matches(':focus-visible')) setRot(i); }}
             style={{
               transform: `translate(-50%, 0) translate3d(${rowMode ? x : xr}px, ${lift}px, 0) rotate(${angle}deg) scale(${scale})`,
-              zIndex: isArmed ? 200 : Math.round(100 - ad * 10) + (rowMode ? i : 0),
+              zIndex: isArmed ? 200 : 10 + i, // each over the one to its left, so every card shows its corner
               opacity: awayId === id ? 0.12 : !rowMode && ad > maxAd ? 0 : 1,
             }}
             onPointerDown={(e) => onPointerDown(e, id, i)}

@@ -33,7 +33,7 @@ export function useShow(view) {
 
   // A new game opens with the deal, once the table and the hand have settled into their sizes.
   useEffect(() => {
-    const t = dealing && setTimeout(() => { const now = useAppStore.getState().view; dealHands(now); hush(Math.max(1500, showTurn(null, now, 1500))); setDealing(false); }, 380);
+    const t = dealing && setTimeout(() => { const now = useAppStore.getState().view; const dealt = dealHands(now); hush(Math.max(dealt, showTurn(null, now, dealt))); setDealing(false); }, 380);
     return () => { clearTimeout(t); clearTimeout(quietTimer.current.t); clearFlights(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

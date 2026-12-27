@@ -1,4 +1,5 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/ocean.js';
 import { arrows, eyes, smile, spark } from './bits.js';
 
 const bubbles = (x, y) => `g bob;c ${x} ${y} 4 W~;c ${x + 8} ${y - 12} 3 W~;c ${x - 2} ${y - 22} 5 W~;/`;
@@ -6,7 +7,8 @@ const sea = (y, c = 'B') => `p M-66 ${y} q8 -8 16.5 0 t16.5 0 t16.5 0 t16.5 0 t1
 const shell = (x, y, k, c = 'F') => `t ${x} ${y} 0 ${k};p M-6 14 L-20 -2 Q-18 -18 0 -20 Q18 -18 20 -2 L6 14 Z ${c};l M-4 12 L-12 -10 M0 12 V-15 M4 12 L12 -10 O 2.2;r -8 12 16 6 2 ${c};/`;
 
 export default deck({
-  font: 'plain', frame: 'plate', meter: 'blocks', badge: 'disc', lit: '#ff9b54', night: '#102c4a',
+  look,
+  font: 'plain', badge: 'disc', lit: '#ff9b54', night: '#102c4a',
   colours: { W: '#f7fbf8', K: '#0f1f33' },
   table: ['Coral Lagoon', '#3fa3b5', '#23788f', '#0d3f58', '#e2c596', '#9a7448'],
   board: {
@@ -20,14 +22,9 @@ export default deck({
     far: ['p M-80 0 Q-40 -60 0 -30 T80 0 Z B-', 'l M0 0 Q-20 -50 0 -90 T0 -170 G- 12', 'c 0 -120 6 C-;c 20 -160 9 C-;c -10 -190 5 C-'],
     near: ['l M0 0 V-40 M0 -20 L-24 -50 M0 -30 L22 -64 M-24 -50 V-70 M22 -64 L36 -80 M- 10', 'e 0 -70 34 20 O-;p M30 -70 L54 -90 V-50 Z O-;c -16 -74 4 K-;r -4 -90 10 40 0 W-', 'p M-34 0 Q-34 -40 0 -40 Q34 -40 34 0 Z P-;l M-20 -10 q10 -20 20 -4 t20 -4 M- 4', 'l M-16 0 Q-26 -40 -12 -80 M4 0 Q14 -50 0 -100 M20 0 Q30 -30 20 -64 G- 9'],
   },
-  texture: 'n 6 0 34;l M-10 20 Q15 6 40 20 T90 20 T140 20 T190 20 T240 20 T- 3;/',
   sign: 'l M-46 50 L-52 68 M46 50 L52 68 N 7;r -64 -54 128 108 5 N;r -57 -48 114 96 2 F;l M-64 -40 L-54 -54 M64 -40 L54 -54 W 4;c -58 -48 3 S;c 58 -48 3 S',
   coin: shell(0, 0, 1.05, 'F'),
   wild: `g sway 0 0;p M-6 16 Q-18 30 -2 40 Q10 46 22 36 L36 44 L34 24 L22 28 Q12 32 14 18 Z G;p M-24 14 Q-36 -46 0 -46 Q36 -46 24 14 Q10 24 0 18 Q-10 24 -24 14 Z R;p M-14 18 Q-14 4 0 4 Q14 4 14 18 Z P;c 0 -14 16 F;p M-17 -14 Q-14 -34 2 -32 Q18 -30 17 -14 Q4 -26 -17 -14 Z R;${eyes(0, -12, 6, 2.2)};${smile(0, -6, 5)};s 14 -34 8 Y;/;${bubbles(-38, 20)}`,
-  marks: [
-    'r -14 -4 28 8 4 T-;c 10 -6 3 T-', 's 0 0 13 T-', 'l M0 13 V-4 M0 4 L-9 -8 M0 0 L9 -11 M-9 -8 V-13 T 3.4', 'e 0 3 9 6 T-;l M-9 1 L-14 -8 M9 1 L14 -8 M-6 8 L-10 13 M6 8 L10 13 T 2.6', 'p M-14 8 Q-6 6 -2 -12 Q8 0 12 8 Z T-',
-    'c 0 0 10 T-;c -3 -3 3 T~', 'l M-6 13 Q-13 4 -6 -2 T-6 -14 M6 13 Q13 4 6 -2 T6 -14 T 4', 'l M0 -13 V10 M-10 3 Q-8 11 0 11 Q8 11 10 3 M-5 -7 H5 T 3', 'p M-13 4 H13 L8 12 H-8 Z T-;p M-1 -13 V1 H-10 Z T-;p M2 -9 V1 H9 Z T-', 'l M-14 -4 q7 -8 14 0 t14 0 M-14 7 q7 -8 14 0 t14 0 T 3.6',
-  ],
   pictures: {
     'Lost Bottle': `${sea(26)};g bob;t 0 8 -24;r -36 -14 58 28 11 C;p M20 -7 L34 -6 V6 L20 7 Z C;r 34 -7 9 14 2 N;r -26 -8 34 16 3 F;l M-20 -3 H2 M-20 3 H-4 N 2.2;l M-28 -10 H10 W 2.6;/;/;l M-60 40 q8 -6 16 0 M20 42 q8 -6 16 0 C 3`,
     'Old Barrel': 'p M-66 38 Q0 24 66 38 V50 H-66 Z F;t 0 2 8;p M-26 -40 H26 Q38 0 26 40 H-26 Q-38 0 -26 -40 Z N;l M-9 -40 Q-14 0 -9 40 M9 -40 Q14 0 9 40 K 2.4;l M-30 -24 H30 M-30 24 H30 S 6;c 0 0 5 K-;/;g sway 26 -30;p M14 -26 q20 -10 20 14 q-8 16 -4 26 q-12 -4 -8 -20 q2 -12 -8 -20 Z G;/;c -42 38 4 W;' + shell(46, 38, 0.5),

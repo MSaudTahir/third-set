@@ -2,6 +2,7 @@
 export default {
   id: 'mainboard',
   name: 'Mainboard',
+  about: 'Everything under the lid of a computer: cooling, storage, circuits, joysticks. Charges are in volts, and hackers go phishing.',
   unit: 'v',
   money: (n) => `${n} ${n === 1 ? 'volt' : 'volts'}`,
   districts: {

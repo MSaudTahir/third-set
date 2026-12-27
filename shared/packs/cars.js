@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'cars',
   name: 'Open Road',
+  about: 'Vans, racers, classics and diggers on one long road. Pay in miles, dodge speeding tickets and tow away a whole garage.',
   unit: 'm', coin: 'mile',
   sets: `
     Vans #9c6f55: Milk Van, Camper

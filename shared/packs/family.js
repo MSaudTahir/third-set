@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'family',
   name: 'Sunday Lunch',
+  about: 'A family home, room by room, with the relatives and the pets. Everything is paid for in hugs.',
   unit: 'h', coin: 'hug',
   sets: `
     Shed #9c7050: Toolbox, Old Bicycle

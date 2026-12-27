@@ -17,8 +17,13 @@ export const PALETTE = {
   L: '#a5cf5a', C: '#7ed0e6', B: '#3f6fc4', P: '#7a56b8', M: '#e46aa3', N: '#8b5a3c', F: '#e8b98a',
 };
 
-// T is the set's own colour, with t lighter, m darker and d darkest.
-export const tints = (hex, ink = PALETTE.K) => ({ T: hex, t: mix(hex, '#ffffff', 0.5), m: mix(hex, ink, 0.35), d: mix(hex, ink, 0.68) });
+// T is the set's own colour, with t lighter, m darker and d darkest. Scenery has more steps, so that
+// what is far away is close to the sky: e b a T u v w z, light to dark.
+export const tints = (hex, ink = PALETTE.K) => ({
+  T: hex, t: mix(hex, '#ffffff', 0.5), m: mix(hex, ink, 0.35), d: mix(hex, ink, 0.68),
+  e: mix(hex, '#ffffff', 0.6), b: mix(hex, '#ffffff', 0.3), a: mix(hex, '#ffffff', 0.14),
+  u: mix(hex, ink, 0.13), v: mix(hex, ink, 0.27), w: mix(hex, ink, 0.46), z: mix(hex, ink, 0.74),
+});
 
 const star = (x, y, r) => `M${Array.from({ length: 10 }, (_, i) => {
   const a = (i * Math.PI) / 5 - Math.PI / 2, d = i % 2 ? r * 0.45 : r;
@@ -27,10 +32,10 @@ const star = (x, y, r) => `M${Array.from({ length: 10 }, (_, i) => {
 
 function render(list, at, end, pal, edge) {
   let out = '';
-  const colour = (c) => pal[c[0]] || c;
+  const colour = (c) => pal[c[0]] || c.slice(0, 7); // a letter from the palette, or #rrggbb
   const paint = (c) => {
-    const bare = c.length === 2 && (c[1] === '-' || c[1] === '~');
-    return `fill="${colour(c)}"${c[1] === '~' && bare ? ' opacity="0.35"' : ''}${bare || !edge ? '' : ` stroke="${pal.K}" stroke-width="${edge}" stroke-linejoin="round"`}`;
+    const bare = /[-~]$/.test(c);
+    return `fill="${colour(c)}"${c.endsWith('~') ? ' opacity="0.35"' : ''}${bare || !edge ? '' : ` stroke="${pal.K}" stroke-width="${edge}" stroke-linejoin="round"`}`;
   };
   let i = at;
   while (i < end) {
@@ -54,7 +59,7 @@ function render(list, at, end, pal, edge) {
     else if (op === 'p') out += `<path d="${w.slice(1, -1).join(' ')}" ${paint(w.at(-1))}/>`;
     else if (op === 'l' || op === 'o') {
       const d = w.slice(1, -2).join(' '), c = w.at(-2), width = +w.at(-1);
-      const line = (stroke, sw) => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${c[1] === '~' ? ' opacity="0.35"' : ''}/>`;
+      const line = (stroke, sw) => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${c.endsWith('~') ? ' opacity="0.35"' : ''}/>`;
       out += (op === 'o' ? line(pal.K, width + 6) : '') + line(colour(c), width);
     } else if (op === 'x') out += `<text x="${w[1]}" y="${w[2]}" font-size="${w[3]}" font-weight="800" text-anchor="middle" fill="${colour(w[4])}">${w.slice(5).join(' ')}</text>`;
     else throw new Error(`Unknown drawing: ${w.join(' ')}`);

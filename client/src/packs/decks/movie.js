@@ -1,10 +1,12 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/movie.js';
 import { arrows, eyes, flame, smile, spark, wheels } from './bits.js';
 
 const corn = (x, y, r = 7) => `c ${x} ${y} ${r} W;c ${x + r * 0.7} ${y - r * 0.5} ${r * 0.7} Y-;c ${x - r * 0.4} ${y - r * 0.6} ${r * 0.7} W-`;
 
 export default deck({
-  font: 'slab', frame: 'print', meter: 'pips', badge: 'ticket', lit: '#f5b82e', night: '#2b1524',
+  look,
+  font: 'slab', badge: 'ticket', lit: '#f5b82e', night: '#2b1524',
   colours: { W: '#fcf3df' },
   table: ['Red Carpet', '#a93440', '#7d1f2e', '#430d18', '#3b3440', '#141016'],
   board: {
@@ -18,14 +20,9 @@ export default deck({
     far: ['p M-10 0 L-60 -190 H-20 L10 0 Z Y~', 'p M-10 0 L30 -190 H70 L10 0 Z Y~', 'r -40 -110 80 110 0 P-;r -30 -100 60 20 2 Y-'],
     near: ['r -44 -70 88 70 0 R-;r -50 -84 100 22 3 Y-;x 0 -67 15 K TONIGHT;r -14 -36 28 36 0 K-', 'r -18 -44 36 44 2 W-;n 3 12 0;r -18 -44 6 44 0 R-;/;c -10 -48 8 Y-;c 2 -52 9 W-;c 12 -47 8 Y-', 'p M-46 0 V-60 L46 -74 V0 Z D-;r -36 -52 72 36 2 C-'],
   },
-  texture: 'n 9 0 24;r 6 4 13 13 3 T-;r 181 4 13 13 3 T-;/;l M28 -10 V200 M172 -10 V200 T 2',
   sign: 'r -63 -55 126 110 5 D;n 8 16 0;c -56 -48.5 3 Y-;c -56 48.5 3 Y-;/;r -56 -42 112 84 2 K-',
   coin: 'p M-20 -13 H20 V-5 a5 5 0 0 0 0 10 V13 H-20 V5 a5 5 0 0 0 0 -10 Z Y;l M-8 -13 V13 O 2;s 5 0 7 R-',
   wild: `p M-32 42 Q-32 12 0 12 Q32 12 32 42 Z K;c 0 -10 22 F;c 0 -16 22 R;r -22 -16 44 14 5 K;r -18 -13 36 8 3 C-;s 0 -30 7 Y-;${smile(0, 5, 6)};g twinkle;${flame(-34, 6, 0.8)};${flame(36, 6, 0.8)};/`,
-  marks: [
-    'r -13 -10 26 20 2 T-', 'c 0 0 13 T~;l M-6 3 q6 7 12 0 T 3;c -5 -4 2.4 T-;c 5 -4 2.4 T-', 'p M0 12 Q-18 -2 -9 -10 Q-2 -13 0 -5 Q2 -13 9 -10 Q18 -2 0 12 Z T-', 's 0 0 14 T-', 'a 8 0 0;p M-3 -5 L0 -15 L3 -5 Z T-;/;c 0 0 6 T-',
-    'c -3 -3 9 T~;l M-3 -12 a9 9 0 1 0 .1 0 M4 4 L13 13 T 3.4', 'p M-12 10 Q-14 -12 0 -12 Q14 -12 12 10 L6 5 L0 11 L-6 5 Z T-', 'p M-14 11 L0 -13 L14 11 Z T-', 'r -14 -9 28 18 2 T~;p M-4 -5 L6 0 L-4 5 Z T-', 'r -13 -3 26 14 1 T-;p M-13 -5 L12 -13 L13 -8 L-12 0 Z T-',
-  ],
   pictures: {
     'Hand Crank': 'l M-6 14 L-26 52 M6 14 L26 52 M0 14 V52 N 6;r -30 -30 56 46 4 N;c -12 -42 13 K;c 14 -42 13 K;c -12 -42 5 S-;c 14 -42 5 S-;p M26 -16 L48 -26 V12 L26 4 Z K;c -2 -8 10 Y;g turn -30 -4;o M-30 -4 H-46 V10 S 4;c -46 14 5 R;/',
     'Title Card': 'r -58 -42 116 84 4 K;r -51 -35 102 70 2 K;p M-46 -30 H46 V30 H-46 Z K;l M-46 -20 Q-46 -30 -36 -30 H36 Q46 -30 46 -20 V20 Q46 30 36 30 H-36 Q-46 30 -46 20 Z W 2;x 0 -4 15 W Meanwhile,;x 0 14 12 W at the docks...;l M-18 24 H18 W 1.5',

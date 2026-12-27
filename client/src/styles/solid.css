@@ -9,7 +9,7 @@
 .turntable-body { transform: rotateX(var(--pitch)) rotateY(var(--yaw)); }
 
 /* ---------- a card ---------- */
-.solid-card > * { position: absolute; inset: 0; border-radius: 3.6% / 2.6%; }
+.solid-card > * { position: absolute; inset: 0; border-radius: var(--card-r); }
 .solid-card > i { background: #d9cfb8; }
 .solid-front, .solid-back { overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .solid-front { transform: translateZ(2px); }
@@ -49,7 +49,7 @@
 .deck-box.open .box-cards { transform: translateY(-42%); }
 .box-cards { --cd: calc(var(--bd) * 0.78); --cw: calc(var(--bw) * 0.9); }
 .box-cards > * { position: absolute; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.block-front, .block-back { inset: 0; border-radius: 3px; background: #f3ead6; }
+.block-front, .block-back { inset: 0; border-radius: var(--card-r); background: #f3ead6; }
 .block-front { transform: translateZ(calc(var(--cd) / 2)); }
 .block-back { background: var(--card-back); }
 .block-back:not(.block-front) { transform: rotateY(180deg) translateZ(calc(var(--cd) / 2)); }
@@ -93,13 +93,10 @@
 .held-box { --bw: 176px; }
 .held-text { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 0.9rem; color: var(--ink-dim); }
 .held-text strong { font-size: 1.3rem; color: var(--ink); }
-.held-tools { display: flex; gap: 8px; margin: 10px 0; }
-.col-tools { display: flex; gap: 8px; margin-top: 10px; }
-.held-tools .btn, .col-tools .btn:not(.col-back), .card-viewer-tools .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.held-about { margin: 4px 0 14px; line-height: 1.45; text-wrap: pretty; color: var(--ink-dim); }
+.home-deck, .fave-btn, .card-viewer-tools .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
 
 @media (max-width: 760px) {
-  .col-side.open { padding-top: 24px; }
-  .col-tools .btn { padding-inline: 10px; }
   .shelf-boxes { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 4px; padding: 12px 10px; }
   .shelf-box { padding: 10px 2px 8px; gap: 9px; }
   .shelf-box .box-thumb { --bw: 52px; }
@@ -108,8 +105,7 @@
   .shelf-held { flex-direction: row; justify-content: flex-start; gap: 26px; padding: 34px 16px calc(16px + var(--safe-bottom)) 30px; border-left: 0; border-top: 1px solid var(--panel-border); }
   .held-box { --bw: 104px; flex: none; }
   .held-text { flex: 1; min-width: 0; align-items: flex-start; text-align: left; }
-  .held-tools { flex-wrap: wrap; gap: 6px; }
-  .held-tools .btn { padding-inline: 10px; }
+  .held-about { margin: 2px 0 10px; font-size: 0.86rem; }
   .shelf-frame.single { flex: none; justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { .box-lid, .box-cards, .shelf-box .box-thumb { transition: none !important; } }

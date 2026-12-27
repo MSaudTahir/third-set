@@ -1,4 +1,5 @@
 import { deck } from '../kit/deck.jsx';
+import look from '../looks/myths.js';
 import { arrows, cloud, eyes, flame, smile, spark } from './bits.js';
 
 const columns = (x, y, n, gap, h, c = 'W') => `n ${n} ${gap} 0;r ${x} ${y} 9 ${h} 1 ${c};l M${x + 3} ${y + 3} V${y + h - 3} M${x + 6} ${y + 3} V${y + h - 3} S 1.2;/`;
@@ -6,7 +7,8 @@ const bolt = (x, y, k) => `t ${x} ${y} 0 ${k};p M4 -20 L-12 4 H-1 L-6 22 L13 -5 
 const key = 'l M-13 9 V-9 H13 V9 H-4 V-1 H4';
 
 export default deck({
-  font: 'serif', frame: 'print', meter: 'blocks', badge: 'gem', lit: '#e0a030', night: '#2a2350',
+  look,
+  font: 'serif', badge: 'gem', lit: '#e0a030', night: '#2a2350',
   colours: { W: '#faf3e2', K: '#241a2e' },
   table: ['Temple Floor', '#d8c7a4', '#b89f78', '#6e5840', '#4f6ea0', '#2a3560'],
   board: {
@@ -20,14 +22,9 @@ export default deck({
     far: ['p M-90 0 L-10 -130 L80 0 Z P-;p M-10 -130 L-32 -94 L-14 -100 L0 -88 L14 -96 Z W-', 'c 0 -190 30 Y-', 'c -20 -150 18 W-;c 6 -160 24 W-;c 32 -150 18 W-'],
     near: ['r -50 -8 100 8 0 S-;n 4 26 0;r -44 -60 12 52 0 W-;/;p M-54 -60 L0 -88 L54 -60 Z W-', 'r -4 -40 8 40 0 N-;c 0 -52 18 G-;c -14 -40 14 G-;c 14 -40 14 G-', 'r -10 -50 20 50 0 W-;p M-18 -50 H18 L14 -60 H-14 Z S-;p M0 -62 q-12 -10 -2 -26 q14 10 2 26 Z O-'],
   },
-  texture: 'n 5 0 40;n 6 40 0;l M4 26 V8 H30 V26 H14 V17 H21 T- 2.4;/;/',
   sign: 'r -56 -50 112 100 1 W;p M-66 -48 L0 -70 L66 -48 Z W;r -62 -50 124 7 1 S;r -60 48 120 9 1 S;r -56 -42 7 90 0 S;r 49 -42 7 90 0 S',
   coin: 'c 0 0 19 Y;c 0 0 14 O~;p M-8 9 V2 Q-10 -10 2 -11 Q11 -9 8 0 L11 4 L7 5 V9 Z N-;c 3 -4 1.4 Y-',
   wild: `g bob;p M-28 44 Q-28 16 0 16 Q28 16 28 44 Z R;p M-14 20 H14 L10 40 H-10 Z Y;c 0 -6 20 F;p M-22 6 V-14 Q-22 -34 0 -34 Q22 -34 22 -14 V6 L12 0 V-8 H4 V2 H-4 V-8 H-12 V0 Z Y;p M-24 -28 Q0 -58 24 -28 Q14 -34 0 -34 Q-14 -34 -24 -28 Z R;c -8 -4 2.4 K-;c 8 -4 2.4 K-;${smile(0, 7, 4)};/`,
-  marks: [
-    'p M0 13 Q-13 4 -8 -6 Q-5 0 -3 -2 Q-6 -10 2 -14 Q2 -6 7 -3 Q12 6 0 13 Z T-', 'c -6 2 6 T-;c 4 -2 8 T-;r -11 2 23 6 3 T-', 's 0 0 12 T-', 'a 8 0 0;p M-3 -7 L0 -14 L3 -7 Z T-;/;c 0 0 6 T-', 'l M-10 -10 Q-13 4 0 11 Q13 4 10 -10 T 4;c 0 -2 5 T-',
-    'c 0 0 12 T~;c 0 0 7 T-', 'p M-12 12 Q-14 -10 12 -12 Q14 10 -12 12 Z T-', 'l M-14 6 q5 -14 10 -6 q0 9 6 6 q8 -8 0 -12 q-7 0 -5 -6 T 3', 'p M-13 -5 L0 -13 L13 -5 Z T-;n 3 9 0;r -11 -3 4 12 0 T-;/;r -13 10 26 3 0 T-', `${key} T 2.6`,
-  ],
   pictures: {
     'River Boat': `c -34 -30 0 K;p M-66 30 q8 -8 16.5 0 t16.5 0 t16.5 0 t16.5 0 t16.5 0 t16.5 0 t16.5 0 t16.5 0 V50 H-66 Z P;g bob;p M-54 0 Q-40 16 0 16 Q40 16 54 0 Q50 34 0 36 Q-50 34 -54 0 Z N;p M-20 16 Q-26 -28 -6 -34 Q14 -28 10 16 Z D;e -5 -18 7 9 K-;c -8 -19 1.6 Y-;c -2 -19 1.6 Y-;l M24 40 L16 -46 F 4;o M42 6 V-20 K 3;r 36 -32 12 14 2 Y;/`,
     'Three-Headed Dog': `g sway 0 40;p M-30 46 Q-34 4 0 4 Q34 4 30 46 Z D;n 1 0 0;t -28 -6 -14 0.8;p M-16 -14 L-20 -34 L-6 -22 H6 L20 -34 L16 -14 Q12 16 0 16 Q-12 16 -16 -14 Z D;c -6 -8 3 R-;c 6 -8 3 R-;e 0 4 5 3.4 K-;/;t 28 -6 14 0.8;p M-16 -14 L-20 -34 L-6 -22 H6 L20 -34 L16 -14 Q12 16 0 16 Q-12 16 -16 -14 Z D;c -6 -8 3 R-;c 6 -8 3 R-;e 0 4 5 3.4 K-;/;t 0 -16 0;p M-16 -14 L-20 -34 L-6 -22 H6 L20 -34 L16 -14 Q12 16 0 16 Q-12 16 -16 -14 Z D;c -6 -8 3.4 Y-;c 6 -8 3.4 Y-;e 0 4 5 3.4 K-;p M-3 9 h6 v7 q-3 4 -6 0 Z M-;/;/;r -20 10 40 7 3 R;c -10 14 2 Y-;c 0 14 2 Y-;c 10 14 2 Y-;/`,

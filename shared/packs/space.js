@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'space',
   name: 'Far Orbit',
+  about: 'Planets, nebulas, aliens and the crew who found them. Pay in stars, jump through a Wormhole and mind the Tractor Beam.',
   unit: 's', coin: 'star',
   sets: `
     Rocks #8d6a5a: Moon Rock, Lost Asteroid

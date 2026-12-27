@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'music',
   name: 'Backstage',
+  about: 'Buskers, choirs, brass and rock bands, on tour and in the studio. Rent is paid in beats, and the Mute Button ends an argument.',
   unit: 'b', coin: 'beat',
   sets: `
     Buskers #926242: Street Guitar, Harmonica

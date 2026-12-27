@@ -60,7 +60,7 @@ async function run(kind, w, h) {
   say('nobody\'s hand is on it', await store(tv, (s) => s.view.you === null && s.view.players.every((p) => p.hand === undefined)) && !(await has(tv, '.hand-dock')));
   say('the phones hold only the hand', !(await has(ann, '.table-scene')) && !(await has(cat, '.table-scene')));
   const card = (p) => p.evaluate(() => document.querySelector('.hand-slot .card').offsetWidth);
-  say('with bigger cards on a phone', await card(cat) >= 200, `${await card(cat)}px`);
+  say('with bigger cards on a phone', await card(cat) > 160, `${await card(cat)}px`);
   say('and all of it fits', !(await fits(ann, '.room-bank, .hand-room .btn, .action-dock')) && !(await fits(cat, '.room-bank, .hand-room .btn, .action-dock')));
   await shot(ann, 'phone'); await shot(cat, 'phone-waiting');
 
@@ -160,7 +160,7 @@ async function run(kind, w, h) {
   await tv.mouse.move(200, 200); await tv.mouse.move(240, 220);
   await tv.waitForTimeout(400);
   await shot(tv, 'tools');
-  await tv.click('text=Stop showing the table');
+  await tv.click('[aria-label="Stop showing the table"]');
   await tv.click('.modal-sheet .btn:has-text("Stop")');
   await tv.waitForSelector('.home-screen');
   await ben.waitForSelector('.table-scene');

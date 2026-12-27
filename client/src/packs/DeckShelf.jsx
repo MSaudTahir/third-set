@@ -28,9 +28,10 @@ export default function DeckShelf({ value, onPick, onClose }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function pickUp(next) {
-    if (next === id) { box.current.flip(); return; }
+    if (next === id) { lid(); return; }
     setId(next); setOpened(false);
   }
+  function lid() { setOpened(!opened); box.current.turnTo(REST[0], opened ? REST[1] : -28); }
   async function use() {
     setBusy(true);
     const here = await onPick(id); // false when it would not download: stay, so they can try again
@@ -58,13 +59,10 @@ export default function DeckShelf({ value, onPick, onClose }) {
         )}
 
         <aside className="shelf-held">
-          <Turntable key={id} ref={box} className="held-box" label={`${pack.name} box`} rest={REST} from={[-100, -14]}><DeckBox id={id} open={opened} /></Turntable>
+          <Turntable key={id} ref={box} className="held-box" label={`${pack.name} box, ${opened ? 'open' : 'closed'}`} onTap={lid} rest={REST} from={[-100, -14]}><DeckBox id={id} open={opened} /></Turntable>
           <div className="held-text">
             <strong>{pack.name}</strong>
-            <div className="held-tools">
-              <button className="btn ghost small" onClick={() => box.current.flip()}><Icon name="reset" size={14} /> Turn round</button>
-              <button className="btn ghost small" onClick={() => { setOpened(!opened); box.current.turnTo(REST[0], opened ? REST[1] : -28); }}>{opened ? 'Close the box' : 'Open the box'}</button>
-            </div>
+            <p className="held-about">{pack.about}</p>
             {onPick && <button className="btn block" disabled={busy || id === value} onClick={use}>{busy ? <><Spinner /> Downloading</> : id === value ? 'In use now' : 'Use this deck'}</button>}
           </div>
         </aside>

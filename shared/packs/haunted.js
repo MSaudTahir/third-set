@@ -3,6 +3,7 @@ import { words } from './words.js';
 export default words({
   id: 'haunted',
   name: 'Creaky Manor',
+  about: 'An old house full of ghosts, vampires and candlelight. Pay in candies, and keep garlic by the door.',
   unit: 'c', coin: 'candy', coins: 'candies',
   sets: `
     Cellar #84644f: Old Coffin, Dusty Bottles

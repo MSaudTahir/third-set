@@ -6,7 +6,7 @@ import IconPicker from './IconPicker.jsx';
 import NameField from './NameField.jsx';
 
 // Asks who you are: on the first visit, and again if you try to play without a name.
-export default function NameDialog({ then, onClose }) {
+export default function NameDialog({ then, onClose, onTable }) {
   const name = useAppStore((s) => s.name);
   const box = useRef(null);
   useEffect(() => {
@@ -31,6 +31,7 @@ export default function NameDialog({ then, onClose }) {
         <NameField />
         <IconPicker />
         <button className="btn block big" disabled={!name}>{name ? (then ? `Play as ${name}` : 'That’s me') : 'Type a name first'}</button>
+        {!then && <button type="button" className="btn ghost small block tv-btn" onClick={onTable}><Icon name="tv" size={17} /> Use this screen as the table</button>}
       </motion.form>
     </motion.div>
   );

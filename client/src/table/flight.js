@@ -258,7 +258,7 @@ export const stageLeft = () => Math.max(0, stageFreeAt - performance.now());
 function showOff(moves, { delay, mine, caption, dim, build, onStage }) {
   const box = document.querySelector('.table-scene')?.getBoundingClientRect();
   if (!box) return { next: delay, landed: delay };
-  const w = Math.min(230, box.width * 0.46, box.height * 0.56 * ASPECT);
+  const w = Math.min(230 * Math.max(1, box.height / 760), box.width * 0.46, box.height * 0.56 * ASPECT);
   const cx = box.left + box.width / 2;
   const cy = box.top + box.height * 0.46;
   const rise = paced(mine ? 320 : 420);
@@ -419,6 +419,8 @@ export function runFlights(view) {
   let delay = Math.max(0, stageFreeAt - performance.now());
   const step = paced(70);
   let trading = false;
+  // The table is on another screen: only what leaves or reaches your hand or your bank is yours to see.
+  const away = !document.querySelector('.table-scene');
 
   for (const ev of events) {
     if (ev.type === 'cardsMoved') {
@@ -428,13 +430,13 @@ export function runFlights(view) {
         const src = letGo || prev.cards.get(id)?.spot || prev.anchors.get(zoneKey(ev.from.zone, ev.from.pid)) || anchor(zoneKey(ev.from.zone, ev.from.pid));
         const dst = real?.spot || anchor(zoneKey(ev.to.zone, ev.to.pid)) || anchor(`seat-${ev.to.pid}`);
         return { id, src, dst, hideEl: real ? wholeStack(real.el) : null };
-      }).filter((m) => m.src && m.dst);
+      }).filter((m) => m.src && m.dst && !(away && Math.hypot(m.src.x - m.dst.x, m.src.y - m.dst.y) < 40));
       if (!moves.length) continue;
       const play = playOf(ev, events);
       const mine = ev.from.pid === view.you;
       const path = play ? 'arc' : pathOf(ev, events);
       const done = (landed, apart = 0) => moves.forEach((m, i) => settle(ev, { ...m, last: i === moves.length - 1 }, path, landed + i * apart));
-      if (play && mine && delay > 250) {
+      if (play && mine && (away || delay > 250)) {
         // Playing quickly: your own card never queues behind the last one's bow.
         for (const m of moves) fly(cloneCard(m.id), m.src, m.dst, { hideEl: m.hideEl });
         done(paced(500));
@@ -458,6 +460,8 @@ export function runFlights(view) {
         if (path !== 'swap' || trading) delay += (moves.length - 1) * apart + ms * 0.8;
         trading = path === 'swap' && !trading;
       }
+    } else if (away && !(ev.type === 'draw' && ev.pid === view.you)) {
+      continue;
     } else if (ev.type === 'shuffle') {
       const from = prev.anchors.get('discard') || anchor('discard');
       const deck = anchor('deck');
@@ -503,7 +507,8 @@ export function dealHands(view) {
   if (!deck || reducedMotion()) return;
   const start = view.order.indexOf(view.turn);
   const seats = view.order.map((_, i) => view.players.find((p) => p.id === view.order[(start + i) % view.order.length]));
-  const count = (p) => (p.id === view.you ? p.hand.length : p.handCount);
+  const away = !document.querySelector('.table-scene');
+  const count = (p) => (p.id === view.you ? p.hand.length : away ? 0 : p.handCount);
   const step = Math.min(70, 1500 / seats.reduce((t, p) => t + count(p), 0));
   let delay = 0;
   for (let round = 0; round < Math.max(...seats.map(count)); round++) {

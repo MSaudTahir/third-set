@@ -10,6 +10,7 @@ import NameDialog from '../ui/NameDialog.jsx';
 import DecksTab from './home/DecksTab.jsx';
 import { STARTER_FAVES } from './home/Faves.jsx';
 import PlayTab from './home/PlayTab.jsx';
+import TableSheet from './home/TableSheet.jsx';
 import ProfileTab from './home/ProfileTab.jsx';
 
 function useOnline() {
@@ -26,7 +27,8 @@ export default function HomeScreen() {
   const [tab, setTab] = useState('play');
   const [deck, setDeck] = useState(null);     // the open collection: { slot }, the card it was opened from
   const [asking, setAsking] = useState(null); // the name dialog: { then }, what to do once there is a name
-  const [asked, setAsked] = useState(false);
+  const [table, setTable] = useState(null);   // making this browser the table: the code typed so far, if any
+  const [asked, setAsked] = useState(() => !!useAppStore.getState().asTable); // a table has no name
   const connected = useAppStore((s) => s.connected);
   const name = useAppStore((s) => s.name);
   const icon = useAppStore((s) => s.icon);
@@ -61,7 +63,7 @@ export default function HomeScreen() {
 
       <main className="home-main">
         <motion.div key={tab} className="home-tab" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-          {tab === 'play' && <PlayTab key={code} startCode={code} asMe={asMe} online={online} onCards={onCards} />}
+          {tab === 'play' && <PlayTab key={code} startCode={code} asMe={asMe} online={online} onCards={onCards} onTable={setTable} />}
           {tab === 'decks' && <DecksTab onCards={onCards} />}
           {tab === 'you' && <ProfileTab />}
         </motion.div>
@@ -82,7 +84,8 @@ export default function HomeScreen() {
             onClose={() => setDeck(null)}
           />
         )}
-        {asking && <NameDialog key="name" then={asking.then} onClose={() => setAsking(null)} />}
+        {asking && <NameDialog key="name" then={asking.then} onTable={() => { setAsking(null); setTable(''); }} onClose={() => setAsking(null)} />}
+        {table !== null && <TableSheet key="table" startCode={table} onClose={() => setTable(null)} />}
       </AnimatePresence>
     </div>
   );

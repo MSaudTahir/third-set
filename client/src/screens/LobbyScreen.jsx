@@ -8,6 +8,7 @@ import { money } from '../packs/active.js';
 import PackPicker from '../packs/PackPicker.jsx';
 import Avatar from '../ui/Avatar.jsx';
 import Spinner from '../ui/Spinner.jsx';
+import { SharedLobby } from './SharedScreen.jsx';
 import InviteSheet from '../ui/InviteSheet.jsx';
 import Icon from '../ui/Icon.jsx';
 
@@ -16,12 +17,18 @@ const CASH_OPTIONS = [0, 5, 10, 20];
 
 export default function LobbyScreen() {
   const lobby = useAppStore((s) => s.lobby);
+  if (!lobby) return null;
+  return lobby.you ? <Lobby /> : <SharedLobby />;
+}
+
+function Lobby() {
+  const lobby = useAppStore((s) => s.lobby);
   const myPid = useAppStore((s) => s.myPid);
   const choosePack = useAppStore((s) => s.choosePack);
   const pushToast = useAppStore((s) => s.pushToast);
 
   const connected = useAppStore((s) => s.connected);
-  const [inviting, setInviting] = useState(false);
+  const [inviting, setInviting] = useState(null); // 'friends', or 'table' for a TV
   const starting = useWaiting('start');
   const leaving = useWaiting('leaveRoom', 'closeRoom');
 
@@ -38,7 +45,7 @@ export default function LobbyScreen() {
 
   return (
     <div className="screen lobby-screen">
-      <AnimatePresence>{inviting && <InviteSheet code={lobby.roomId} onClose={() => setInviting(false)} />}</AnimatePresence>
+      <AnimatePresence>{inviting && <InviteSheet key={inviting} table={inviting === 'table'} code={lobby.roomId} onClose={() => setInviting(null)} />}</AnimatePresence>
       {!connected && <div className="away-bar" role="status"><Spinner /><span>Reconnecting…</span></div>}
       <div className="lobby-body scroll-y">
         <motion.section className="glass" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
@@ -47,7 +54,10 @@ export default function LobbyScreen() {
             {lobby.roomId.split('').map((ch, i) => <span key={i} className="code-tile">{ch}</span>)}
             <span className="code-copy">tap to copy</span>
           </button>
-          <button className="btn block invite-btn" onClick={() => setInviting(true)}><Icon name="share" size={17} /> Invite friends</button>
+          <button className="btn block invite-btn" onClick={() => setInviting('friends')}><Icon name="share" size={17} /> Invite friends</button>
+          {lobby.screens > 0
+            ? <p className="lobby-open"><Icon name="tv" size={15} /> The table is on another screen</p>
+            : <button className="btn ghost small block tv-btn" onClick={() => setInviting('table')}><Icon name="tv" size={17} /> Show the table on a TV or tablet</button>}
           <p className="lobby-open">
             <Icon name={lobby.isPublic ? 'globe' : 'lock'} size={14} />{' '}
             {lobby.isPublic ? 'Anyone can join' : 'Code only'}

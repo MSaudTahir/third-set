@@ -24,13 +24,15 @@ function useBox(ref) {
 
 // The table, seen from above: a mat for each player and a place for the piles, laid out by
 // layout.js and scaled to fill the screen. It can be zoomed and dragged for a closer look.
-export default function Table({ view, connectedMap, icons = {}, theme, targeting, dragCard, onTarget, valid, refuses, onView, pendingText, quiet, aims }) {
+export default function Table({ view, connectedMap, icons = {}, theme, targeting, dragCard, onTarget, valid, refuses, onView, pendingText, quiet, aims, only }) {
   const sceneRef = useRef(null);
   const { w, h } = useBox(sceneRef);
   const me = view.players.find((p) => p.id === view.you);
   const at = view.order.indexOf(view.you);
-  const ordered = [me, ...[...view.order.slice(at + 1), ...view.order.slice(0, Math.max(0, at))].map((pid) => view.players.find((p) => p.id === pid))].filter(Boolean);
-  const layout = useMemo(() => (w && h ? tableLayout(ordered, w, h) : null), [view, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shared = !view.you; // a TV or tablet: everybody has a name, and nobody is nearest
+  // `only` leaves out the players a choice has nothing to do with, so the others are bigger.
+  const ordered = [me, ...[...view.order.slice(at + 1), ...view.order.slice(0, Math.max(0, at))].map((pid) => view.players.find((p) => p.id === pid))].filter((p) => p && (p === me || !only || only.includes(p.id)));
+  const layout = useMemo(() => (w && h ? tableLayout(ordered, w, h, { shared, ui: shared ? parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 : 1 }) : null), [view, w, h, only?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -162,13 +164,13 @@ export default function Table({ view, connectedMap, icons = {}, theme, targeting
               key={p.id}
               player={p}
               view={view}
-              mine={i === 0}
+              mine={p === me}
               mat={layout.mats[i]}
               px={layout.px}
               icon={icons[p.id]}
               colour={seatColor(view, p.id)}
               away={connectedMap[p.id] === false}
-              slotColors={i ? undefined : slotColors}
+              slotColors={p === me ? slotColors : undefined}
               movable={view.turn === view.you && !view.pending && !targeting && !dragCard}
               onTarget={onTarget}
               valid={valid}

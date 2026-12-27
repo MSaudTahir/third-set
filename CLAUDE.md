@@ -6,7 +6,7 @@ name for the game. The Cloudflare worker still carries the old name, `lantern-ro
 Read `docs/DESIGN.md` before doing anything non-trivial. §1-§9 are the original design (deck table,
 state shape, message protocol, Not Tonight parity loop, rule edge cases) and are still accurate.
 §10-§16 are addenda: §10 covers the multi-room home/lobby protocol, §11 covers the React
-client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup, §25 the sixteen decks, boards, boxes, 3D viewer and moments, §26 home, players' pictures, dropping and Safari touch, §27 turning cards, the colour picker, move effects, sounds and the cut-paper look, §28 remembering a browser, §29 leaving a game, rematches, payment and movement, §30 the table of mats and computer players, §31 hints, undo, speed and keyboard play. Later addenda supersede earlier sections where they
+client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup, §25 the sixteen decks, boards, boxes, 3D viewer and moments, §26 home, players' pictures, dropping and Safari touch, §27 turning cards, the colour picker, move effects, sounds and the cut-paper look, §28 remembering a browser, §29 leaving a game, rematches, payment and movement, §30 the table of mats and computer players, §31 hints, undo, speed and keyboard play, §32 the table on a screen of its own. Later addenda supersede earlier sections where they
 disagree.
 
 ## Stack
@@ -106,6 +106,8 @@ one-page POSIX shell helpers: `scripts/run.sh` (run a file with the caller's run
 - Only one thing is said on the table at a time: go through `hush` in `GameScreen.jsx`. Animation times go through `paced()`
   from `ui/speed.js`. Anything new that can be chosen gets `pressable()` from `ui/press.js`. Check with
   `scripts/checks/guide-test.mjs` (§31).
+- A TV or tablet can show the table while phones hold only the hand (§32). Such a screen has no seat: `view.you` is null, so never
+  assume there is a `me`, and never send it anything one player alone may see. Check with `scripts/checks/shared-test.mjs`.
 - Anything that waits on the network shows it: `ui/Spinner.jsx`, `useWaiting` for the button that asked, `useDeckStatus` for
   decks (§29, Waiting). Check with `scripts/checks/waiting-test.mjs`.
 - Ask before anything final with `ask()` from `client/src/ui/ask.js`, not `confirm()`.

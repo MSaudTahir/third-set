@@ -49,7 +49,10 @@ try {
   await ann.next('lobby', (m) => m.players.length === 2);
   ann.say('ping');
   check('answers a ping', !!(await ann.next('pong')));
+  const tv = join({ type: 'watch', roomId: a.roomId });
+  await tv.next('watching');
   ann.say({ type: 'start' });
+  check('a shared screen sees the table and no hands', (await tv.next('view')).view.players.every((p) => p.hand === undefined));
   const before = (await ann.next('view')).view;
 
   await down();
@@ -59,6 +62,8 @@ try {
   await ben2.next('view');
   const after = (await ann2.next('view')).view;
   check('same hands and turn after a restart', JSON.stringify(after.players) === JSON.stringify(before.players) && after.turn === before.turn);
+  const tv2 = join({ type: 'watch', roomId: a.roomId, again: true });
+  check('the screen finds its table again', (await tv2.next('view')).view.you === null);
   ann2.say({ type: 'endTurn' });
   check('and the game goes on', (await ben2.next('view', (m) => m.view.turn === b.pid)).view.turnNo === 2);
   ann2.say({ type: 'endGame' });

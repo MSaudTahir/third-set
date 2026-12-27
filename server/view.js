@@ -1,5 +1,5 @@
 // Redacts full game state into what a specific player is allowed to see:
-// hide other players' hands, hide deck order, keep only the discard top card.
+// hide other players' hands (every hand from a shared screen, which has no pid), hide deck order, keep only the discard top card.
 
 export function viewFor(state, pid) {
   const view = {
@@ -14,7 +14,7 @@ export function viewFor(state, pid) {
     discardTop: state.discard.length ? state.discard[state.discard.length - 1] : null,
     pending: state.pending,
     winner: state.winner,
-    canUndo: state.undo?.pid === pid,
+    canUndo: !!pid && state.undo?.pid === pid,
     events: state.events,
     you: pid,
     players: state.players.map((p) => {

@@ -53,6 +53,12 @@ function choices(t, view) {
   return all.filter((d) => isValidTarget(t, d, view));
 }
 
+// Whose part of the table has to be seen to choose: nobody's, if the choice has a panel of its own.
+export function whoFor(t, view) {
+  if (['pay', 'discard', 'propColor', 'moveColor', 'rentColor'].includes(t.kind)) return [];
+  return [...new Set(choices(t, view).map((d) => d.pid))];
+}
+
 // Why a house or hotel can't go on this set: a few words to lay on it, and a sentence. Null if it can.
 export function whyNotBuild(build, d) {
   const { name } = COLORS[d.color];

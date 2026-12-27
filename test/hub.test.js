@@ -486,3 +486,77 @@ test('the pauses of computer players can be shortened', () => {
   say(hub, ann, { type: 'endTurn' });
   assert.equal(waits[0], 750);
 });
+
+const HANDS = (msg) => msg.view.players.map((p) => p.hand);
+
+test('a screen shows the table but nobody\'s hand, and can do nothing else', () => {
+  const { hub, ann, ben, roomId } = twoPlayers();
+  const tv = join(hub, { type: 'watch', roomId: roomId.toLowerCase() });
+  assert.equal(tv.last('watching').roomId, roomId);
+  assert.equal(tv.last('lobby').you, null);
+  assert.equal(ann.last('lobby').screens, 1, 'the phones know');
+  assert.equal(ann.last('lobby').players.length, 2, 'it takes no seat');
+  say(hub, ann, { type: 'start' });
+  assert.deepEqual(HANDS(tv.last('view')), [undefined, undefined]);
+  assert.equal(tv.last('view').view.you, null);
+  const secret = ann.last('view').view.players[0].hand[0];
+  assert.equal(JSON.stringify(tv.got).includes(`"${secret}"`), false, 'no card of a hand is ever sent');
+  assert.ok(ann.last('view').view.players[0].hand.length);
+  for (const type of ['endTurn', 'endGame', 'react', 'nudge', 'closeRoom', 'addComputer', 'kick']) {
+    say(hub, tv, { type, face: 'laugh', level: 'easy' });
+    assert.equal(tv.got.at(-1).msg, 'This screen only shows the table', type);
+  }
+  say(hub, ann, { type: 'endTurn' });
+  assert.equal(tv.last('view').view.turn, ben.pid, 'it follows the game');
+  hub.close(tv);
+  assert.equal(ann.last('view').screens, 0, 'the phones get their table back');
+});
+
+test('a screen can open the table: the first to sit down hosts, and it waits for the next people', () => {
+  const { hub } = setup();
+  const tv = join(hub, { type: 'openTable' });
+  const { roomId, hostId } = tv.last('lobby');
+  assert.equal(hostId, null);
+  say(hub, tv, { type: 'start' });
+  assert.equal(tv.got.at(-1).type, 'error');
+  const ann = join(hub, { type: 'joinRoom', name: 'Ann', roomId });
+  const ben = join(hub, { type: 'joinRoom', name: 'Ben', roomId });
+  assert.equal(tv.last('lobby').hostId, ann.pid);
+  say(hub, ann, { type: 'start' });
+  say(hub, ann, { type: 'leaveRoom' });
+  say(hub, ben, { type: 'leaveRoom' });
+  assert.equal(tv.got.at(-1).type, 'lobby');
+  assert.deepEqual(tv.got.at(-1).players, []);
+  const cat = join(hub, { type: 'joinRoom', name: 'Cat', roomId });
+  assert.equal(tv.last('lobby').hostId, cat.pid);
+  say(hub, cat, { type: 'leaveRoom' });
+  say(hub, tv, { type: 'leaveRoom' });
+  assert.equal(hub.rooms.size, 0);
+});
+
+test('a screen survives a restart, and a table everybody walked away from is cleared under it', () => {
+  const { hub, make, saved, tick, ann, ben, roomId } = twoPlayers();
+  const tv = join(hub, { type: 'watch', roomId });
+  say(hub, ann, { type: 'start' });
+  const next = make();
+  next.restore([...saved.values()]);
+  [ann, ben, tv].forEach((c) => next.adopt(c));
+  say(next, ann, { type: 'endTurn' });
+  assert.equal(tv.last('view').view.turn, ben.pid);
+  next.close(ann); next.close(ben);
+  assert.equal(next.hasEmptyRooms(), true);
+  next.sweep(); tick(31 * 60 * 1000); next.sweep();
+  assert.deepEqual([tv.got.at(-1).type, tv.got.at(-1).players], ['lobby', []]);
+  assert.equal(next.hasEmptyRooms(), false, 'it may wait as long as it likes');
+  next.close(tv);
+  next.sweep(); tick(3 * 60 * 1000); next.sweep();
+  assert.equal(next.rooms.size, 0);
+});
+
+test('a screen that comes back to a table that has gone is sent home', () => {
+  const { hub } = setup();
+  const tv = join(hub, { type: 'watch', roomId: 'ABCD', again: true });
+  assert.equal(tv.got.at(-1).type, 'roomList');
+  say(hub, tv, { type: 'watch', roomId: 'ABCD' });
+  assert.equal(tv.got.at(-1).msg, 'No game found with that code');
+});

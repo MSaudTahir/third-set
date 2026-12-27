@@ -39,6 +39,6 @@ test('every player token is released when a room is swept', () => {
   const freed = [];
   const now = Date.now();
   sweepRooms(rooms, now);
-  sweepRooms(rooms, now + 3 * 60 * 1000, (r) => r.players.forEach((p) => freed.push(p.id)));
+  sweepRooms(rooms, now + 3 * 60 * 1000, (r) => { r.players.forEach((p) => freed.push(p.id)); rooms.delete(r.id); });
   assert.deepEqual(freed, ['d-p1']);
 });

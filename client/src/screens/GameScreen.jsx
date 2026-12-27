@@ -11,40 +11,33 @@ import Reactions from '../game/Reactions.jsx';
 import AwayBar from '../game/AwayBar.jsx';
 import { sortHand } from '../game/sortHand.js';
 import { suggestPayment, togglePayment } from '@shared/payment.js';
-import { showTurn } from '../table/turns.js';
-import { clearFlights, dealHands, eventCardIds, isOpening, reducedMotion, runFlights, stageLeft } from '../table/flight.js';
-import { runMoments } from '../table/moments.js';
-import { beginBank, beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
+import { eventCardIds, stageLeft } from '../table/flight.js';
+import { useShow } from '../table/useShow.js';
+import { statusFor } from '../game/status.js';
+import { beginBank, beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, whoFor } from '../game/targeting.js';
 import { dropAt, dropInfo, dropRefusal, dropWords, takesDrop } from '../game/drops.js';
 import ColorPicker, { PICKS } from '../game/ColorPicker.jsx';
 import SoundSwitch from '../ui/SoundSwitch.jsx';
 import SpeedSwitch from '../ui/SpeedSwitch.jsx';
 import { play as sound } from '../ui/sound.js';
 import { tableThemes } from '../table/tableThemes.js';
-import Card, { CardBack, FlatCard } from '../cards/Card.jsx';
+import Stencils from '../cards/Stencils.jsx';
 import TableBoard from '../table/Table.jsx';
 import Hand from '../game/Hand.jsx';
+import HandRoom from '../game/HandRoom.jsx';
+import { SharedTable } from './SharedScreen.jsx';
+import InviteSheet from '../ui/InviteSheet.jsx';
+import { isTouch } from '../ui/useLongPress.js';
 import ActionBar from '../game/ActionBar.jsx';
 import CardViewer from '../cards/CardViewer.jsx';
 import PayTray from '../game/PayTray.jsx';
 import Icon from '../ui/Icon.jsx';
 
-function statusFor(view) {
-  if (view.pending) {
-    const actor = view.players.find((p) => p.id === view.pending.actor);
-    const waiting = Object.entries(view.pending.targets)
-      .filter(([, t]) => t.status !== 'done')
-      .map(([pid]) => (view.players.find((p) => p.id === pid) || {}).name)
-      .join(', ');
-    return `${actor?.name} played ${ACTION_NAMES[view.pending.type] || view.pending.type}${view.pending.amount ? ` for ${money(view.pending.amount)}` : ''} — waiting on ${waiting}`;
-  }
-  if (view.turn === view.you) return `Your turn — ${view.playsLeft} play${view.playsLeft === 1 ? '' : 's'} left`;
-  return `${(view.players.find((p) => p.id === view.turn) || {}).name}'s turn`;
-}
-
 // A new game is a new table: nothing of the last one may linger.
 export default function GameScreen() {
-  return <Table key={useAppStore((s) => s.gameNo)} />;
+  const no = useAppStore((s) => s.gameNo);
+  const shared = useAppStore((s) => !!s.view && !s.view.you);
+  return shared ? <SharedTable key={no} /> : <Table key={no} />;
 }
 
 function Table() {
@@ -69,6 +62,16 @@ function Table() {
   const guided = useAppStore((s) => s.guided);
   const setGuided = useAppStore((s) => s.setGuided);
 
+  // With the table on a TV or tablet a phone holds only your hand. The table comes back for as long as
+  // something has to be chosen from it.
+  const screens = useAppStore((s) => s.screens);
+  const tableHere = useAppStore((s) => s.tableHere);
+  const setTableHere = useAppStore((s) => s.setTableHere);
+  const roomId = useAppStore((s) => s.myRoomId);
+  const [casting, setCasting] = useState(false);
+  const handOnly = screens > 0 && !(tableHere ?? !isTouch());
+  const from = handOnly && targeting ? whoFor(targeting, view) : [];
+
   const connected = useAppStore((s) => s.connected);
   const sent = useAppStore(waitingOn);
 
@@ -78,30 +81,8 @@ function Table() {
   const [endArmed, setEndArmed] = useState(false);
   const armRef = useRef(null);
 
-  // While a card is being shown off or your turn announced, nothing else is said on the table.
-  const [quiet, setQuiet] = useState(false);
-  const quietTimer = useRef({ until: 0 });
-  function hush(ms) {
-    const q = quietTimer.current;
-    const until = performance.now() + ms;
-    if (ms <= 0 || until <= q.until) return;
-    q.until = until;
-    clearTimeout(q.t);
-    setQuiet(true);
-    q.t = setTimeout(() => setQuiet(false), ms);
-  }
-
-  // Fly the cards the server says moved, once React has committed the new view.
-  const seenView = useRef(null);
-  const [dealing, setDealing] = useState(() => isOpening(view) && !reducedMotion());
+  const { quiet, dealing } = useShow(view);
   useLayoutEffect(() => {
-    if (view && seenView.current) {
-      const before = seenView.current;
-      const landed = runFlights(view);
-      runMoments(before, view, landed);
-      hush(Math.max(stageLeft(), showTurn(before, view, landed)));
-    }
-    seenView.current = view;
     setArmedId(null);
     // A prompt must never outlive its card: once the play has landed (or the turn moved on) the
     // info line above the hand goes back to normal instead of showing stale text.
@@ -113,12 +94,6 @@ function Table() {
       }
     }
   }, [view]);
-
-  // A new game opens with the deal, once the table and the hand have settled into their sizes.
-  useEffect(() => {
-    const t = dealing && setTimeout(() => { const now = useAppStore.getState().view; dealHands(now); hush(Math.max(1500, showTurn(null, now, 1500))); setDealing(false); }, 380);
-    return () => { clearTimeout(t); clearTimeout(quietTimer.current.t); clearFlights(); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (view && view.turn === view.you) sound('myturn', dealing ? 1400 : 0); }, [view?.turnNo]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -422,12 +397,6 @@ function Table() {
   const answering = !!resp || targeting?.kind === 'pay';
   const hintText = quiet || dealing || (targeting && !answering) || (view.pending && !answering) || (armedId && armedId !== hint?.cardId) ? null : hint?.text;
   const stencilIds = [...new Set([...eventCardIds(view), ...handIds])];
-  const stencils = (
-    <div id="flight-stencils" aria-hidden="true">
-      {stencilIds.map((id) => <FlatCard key={id} id={id} />)}
-      <div data-stencil-back><CardBack /></div>
-    </div>
-  );
 
   const tools = (
     <div className={`ab-tools${canUndo ? ' undoable' : ''}`}>
@@ -457,6 +426,8 @@ function Table() {
               <div className="menu-game">
                 <button className="btn ghost small" onClick={() => showHelp(true)}>How to play</button>
                 {guided && <button className="btn ghost small" onClick={() => { setGuided(false); toggleMenu(false); }}>Stop hints</button>}
+                {screens > 0 && <button className="btn ghost small" onClick={() => { setTableHere(handOnly); toggleMenu(false); }}>{handOnly ? 'Show the table here' : 'Show only my hand'}</button>}
+                {!practice && !screens && <button className="btn ghost small" onClick={() => { setCasting(true); toggleMenu(false); }}>Table on a TV</button>}
                 <button className="btn ghost small" onClick={leave}>Leave game</button>
                 {myPid === hostId && !practice && <button className="btn danger small" onClick={endGame}>End game for everyone</button>}
               </div>
@@ -531,7 +502,8 @@ function Table() {
     <>
       <CardViewer id={viewCardId} onClose={() => setViewCardId(null)} />
       <Reactions view={view} />
-      {stencils}
+      <Stencils ids={stencilIds} />
+      <AnimatePresence>{casting && <InviteSheet table code={roomId} onClose={() => setCasting(false)} />}</AnimatePresence>
     </>
   );
 
@@ -540,7 +512,7 @@ function Table() {
       <div className="table-wrap">
         <AwayBar view={view} />
         <AnimatePresence>{picking && <ColorPicker key={targeting.cardId} targeting={targeting} view={view} onPick={handleColor} hinted={hint?.moved === targeting.cardId ? hint.color : null} />}</AnimatePresence>
-        <TableBoard
+        {handOnly && !from.length ? <HandRoom view={view} me={me} text={pendingText} big={targeting?.kind !== 'pay'} onTable={() => setTableHere(true)} /> : <TableBoard
           view={view}
           connectedMap={connectedMap}
           icons={icons}
@@ -554,7 +526,8 @@ function Table() {
           pendingText={pendingText}
           quiet={quiet}
           aims={hint?.aims}
-        />
+          only={handOnly ? from : null}
+        />}
       </div>
       {guided && <Coach text={hintText} />}
       {bottom}

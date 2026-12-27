@@ -100,9 +100,13 @@ let leaving = false;
 export function leaveRoom() {
   leaving = true;
   localStorage.removeItem('md-token');
+  localStorage.removeItem('md-screen');
   // With the line down there is nobody to tell: the others can play on without you after a minute.
   if (!send({ type: 'leaveRoom' }) && !useAppStore.getState().connected) useAppStore.getState().showHome([]);
 }
+
+// This browser shows the table for everyone: a new one, or the one with that code.
+export const beTable = (roomId) => send(roomId ? { type: 'watch', roomId } : { type: 'openTable', pack: useAppStore.getState().packId });
 
 function playerName(view, pid) {
   const p = view.players.find((x) => x.id === pid);
@@ -128,7 +132,7 @@ function handleGameEvents(view, before) {
       const winner = playerName(view, ev.pid);
       const others = view.players.filter((p) => p.id !== view.you && !store.bots.includes(p.id)).map((p) => p.name); // the computer is only practice
       store.setWinInfo({ name: winner });
-      if (others.length) store.updateProfile((p) => addGame(p, { won: ev.pid === view.you, winner, others, at: Date.now() }));
+      if (others.length && view.you) store.updateProfile((p) => addGame(p, { won: ev.pid === view.you, winner, others, at: Date.now() }));
     }
   }
 }
@@ -177,10 +181,11 @@ function onMessage(raw) {
   take(raw.data);
 }
 
+const NOT_YET = new Set(['profile', 'joined', 'watching']); // the room itself follows
 function take(raw) {
   const msg = JSON.parse(raw);
   // Back in our seat only once the server has said where that is.
-  if (msg.type !== 'profile' && msg.type !== 'joined' && !useAppStore.getState().connected) useAppStore.getState().setConnected(true);
+  if (!NOT_YET.has(msg.type) && !useAppStore.getState().connected) useAppStore.getState().setConnected(true);
   const pack = msg.pack || msg.view?.pack;
   if (!loading && (!pack || packReady(pack))) { handle(msg); return; }
   // The table's deck isn't here yet: fetch it, and keep everything that arrives meanwhile in order.
@@ -191,12 +196,19 @@ function take(raw) {
 
 function handle(msg) {
   const store = useAppStore.getState();
-  if (store.rejoining && msg.type !== 'profile' && msg.type !== 'joined') useAppStore.setState({ rejoining: false });
+  if (store.rejoining && !NOT_YET.has(msg.type)) useAppStore.setState({ rejoining: false });
 
   switch (msg.type) {
     case 'joined': {
       localStorage.setItem('md-token', msg.token);
+      localStorage.removeItem('md-screen');
       store.setIdentity(msg.pid, msg.roomId);
+      break;
+    }
+    case 'watching': { // this browser is the table now, and still is after a reload
+      localStorage.setItem('md-screen', msg.roomId);
+      localStorage.removeItem('md-token');
+      store.setIdentity(null, msg.roomId);
       break;
     }
     case 'profile': {
@@ -213,14 +225,17 @@ function handle(msg) {
       // Only someone who is in no room is sent this. If we thought we were, the room is gone.
       if ((store.screen === 'lobby' || store.screen === 'game') && !leaving) store.pushToast('That game has ended, or went on without you');
       if (store.screen !== 'home') localStorage.removeItem('md-token');
+      localStorage.removeItem('md-screen');
       if (leaving) store.setSent(null);
       leaving = false;
       store.setWinInfo(null);
       store.showHome(msg.rooms);
+      if (store.asTable) { useAppStore.setState({ asTable: '' }); beTable(store.asTable === 'new' ? '' : store.asTable); }
       break;
     }
     case 'roomClosed': {
       localStorage.removeItem('md-token');
+      localStorage.removeItem('md-screen');
       store.pushToast(msg.msg || 'The host closed this game');
       store.showHome();
       send({ type: 'listRooms' });
@@ -235,6 +250,7 @@ function handle(msg) {
       break;
     }
     case 'lobby': {
+      if (store.asTable) useAppStore.setState({ asTable: '' }); // still at a table of our own
       store.setIdentity(msg.you, msg.roomId);
       if (store.invited) { const other = store.invited !== msg.roomId; useAppStore.setState({ invited: '' }); if (other) store.pushToast('You are still in this game. Leave it to join another.'); }
       store.setPack(msg.pack);
@@ -246,6 +262,7 @@ function handle(msg) {
       store.setIdentity(msg.view.you, msg.roomId || store.myRoomId);
       const before = store.view;
       snapshot();
+      if (store.asTable) useAppStore.setState({ asTable: '' });
       if (store.invited) { useAppStore.setState({ invited: '' }); store.pushToast('You are still in this game. Leave it to join another.'); }
       store.setPack(msg.view.pack);
       store.showGame(msg);
@@ -305,6 +322,8 @@ export async function connect() {
     const token = localStorage.getItem('md-token');
     if (token) { send({ type: 'reconnect', token }); return; }
     if (table) return;
+    const screen = localStorage.getItem('md-screen');
+    if (screen) { send({ type: 'watch', roomId: screen, again: true }); return; }
     setLine(true);
     send({ type: 'listRooms' });
   });

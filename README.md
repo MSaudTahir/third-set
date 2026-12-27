@@ -170,6 +170,7 @@ bun scripts/checks/table-test.mjs           # 2 to 5 players: nothing overlaps o
 bun scripts/checks/turn-test.mjs            # end-turn presses, stale prompts, card flight shape
 bun scripts/checks/practice-test.mjs        # playing the computer, offline too
 bun scripts/checks/guide-test.mjs           # the first game with hints, undo, speed, keyboard play
+bun scripts/checks/shared-test.mjs          # the table on a TV or tablet, phones holding only the hand
 bun scripts/checks/cardart-test.mjs         # every card's text: overflow, overlap, hidden by art
 bun scripts/checks/zorder-test.mjs          # colour slots and settings really are on top
 bun scripts/checks/comforts-test.mjs        # help, sorting, dropping out, leaving and rematches

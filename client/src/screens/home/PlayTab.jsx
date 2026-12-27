@@ -12,7 +12,7 @@ import Faves from './Faves.jsx';
 import { lastGame } from './story.js';
 
 // `asMe(fn)` runs fn once you have a name, asking for one first if need be.
-export default function PlayTab({ startCode, asMe, online, onCards }) {
+export default function PlayTab({ startCode, asMe, online, onCards, onTable }) {
   const roomList = useAppStore((s) => s.roomList);
   const connected = useAppStore((s) => s.connected);
   const packId = useAppStore((s) => s.packId);
@@ -93,6 +93,7 @@ export default function PlayTab({ startCode, asMe, online, onCards }) {
             />
             <button className="btn secondary" onClick={joinByCode} disabled={!connected || !!asked}>{joining && joining === code.trim() && <Spinner />} {code.trim().length < 4 ? 'Enter a code' : 'Join'}</button>
           </div>
+          <button className="btn ghost small block tv-btn" onClick={() => onTable(code.trim())}><Icon name="tv" size={17} /> Use this screen as the table</button>
           <AnimatePresence mode="wait">
             {roomList.length === 0 ? (
               <motion.p key="empty" className="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>

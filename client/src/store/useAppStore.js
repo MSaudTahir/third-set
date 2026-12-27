@@ -3,7 +3,7 @@ import { activatePack, cardById } from '../packs/active.js';
 import { loadPack, packReady } from '../packs/index.js';
 import { create } from 'zustand';
 import { ICONS } from '@shared/icons.js';
-import { takeInvite } from '../net/invite.js';
+import { takeInvite, takeTable } from '../net/invite.js';
 import { readProfile, writeProfile } from './profile.js';
 
 function readPref(key, fallback) {
@@ -31,7 +31,7 @@ export const useAppStore = create((set, get) => ({
   sent: null,
   setSent: (sent) => set({ sent }),
   gettingDeck: null,    // the table's deck, while everything waits for its drawings
-  rejoining: !!readPref('md-token', ''), // opened with a seat in a game to go back to
+  rejoining: !!(readPref('md-token', '') || readPref('md-screen', '')), // opened with a seat in a game to go back to
   updating: false,
   myPid: null,
   myRoomId: null,
@@ -78,6 +78,10 @@ export const useAppStore = create((set, get) => ({
   wantsSaving: readPref('md-save', 'on') === 'on',
   setWantsSaving: (v) => { writePref('md-save', v ? 'on' : 'off'); set({ wantsSaving: v }); },
   invited: takeInvite(), // the code in the link this page was opened with, until it is used
+  asTable: takeTable(), // or a link that makes this browser the table: a code, or 'new'
+  screens: 0,           // how many screens show this table to everyone
+  tableHere: null,      // with the table on another screen, whether to show it here too; null is up to the device
+  setTableHere: (tableHere) => set({ tableHere }),
   opened: false, // the opening has finished or was skipped
 
   profile: readProfile(),
@@ -119,14 +123,15 @@ export const useAppStore = create((set, get) => ({
   setTargeting: (t) => set({ targeting: t }),
   setViewCardId: (id) => set({ viewCardId: id }),
 
-  showHome: (roomList) => set({ screen: 'home', packId: activatePack(packReady(get().myPack()) ? get().myPack() : DEFAULT_PACK), roomList: roomList ?? get().roomList, lobby: null, view: null, awaySince: {}, menuOpen: false, modal: null, myRoomId: null, winInfo: null, targeting: null }),
+  showHome: (roomList) => set({ screen: 'home', packId: activatePack(packReady(get().myPack()) ? get().myPack() : DEFAULT_PACK), roomList: roomList ?? get().roomList, lobby: null, view: null, screens: 0, tableHere: null, awaySince: {}, menuOpen: false, modal: null, myRoomId: null, winInfo: null, targeting: null }),
   setRoomList: (roomList) => set({ roomList }),
 
-  showLobby: (payload) => set({ screen: 'lobby', lobby: payload, myRoomId: payload.roomId, hostId: payload.hostId, view: null, menuOpen: false, targeting: null }),
+  showLobby: (payload) => set({ screen: 'lobby', lobby: payload, screens: payload.screens || 0, myRoomId: payload.roomId, hostId: payload.hostId, view: null, menuOpen: false, targeting: null }),
 
   showGame: (payload) => set((s) => ({
     screen: 'game',
     view: payload.view,
+    screens: payload.screens || 0,
     connectedMap: payload.connected || {},
     awaySince: Object.fromEntries(Object.entries(payload.connected || {}).filter(([, here]) => !here).map(([pid]) => [pid, s.awaySince[pid] || Date.now()])),
     gameNo: s.gameNo + (s.view && (payload.view.turnNo < s.view.turnNo || (s.view.phase === 'over' && payload.view.phase === 'playing')) ? 1 : 0),

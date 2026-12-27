@@ -38,6 +38,16 @@ const TALL = {
   4: [{ rows: [[1, 2], [3, 4], ['P'], [0]] }],
 };
 
+// On a screen of its own everybody sits round the table and nobody is nearest. The key is how many
+// players there are, and they go clockwise.
+const SHARED = {
+  1: [{ side: true, rows: [[0]] }],
+  2: [{ side: true, rows: [[0], [1]] }, { rows: [[0], ['P'], [1]] }, { rows: [[0, 'P', 1]] }],
+  3: [{ rows: [[0, 1], ['P', 2]] }, { rows: [[0], [1], ['P'], [2]] }],
+  4: [{ side: true, rows: [[0, 1], [3, 2]] }, { rows: [[0, 1], ['P'], [3, 2]] }],
+  5: [{ rows: [[0, 1, 2], [4, 'P', 3]] }, { rows: [[0, 1], [4, 2], ['P', 3]] }, { rows: [[0, 1], ['P', 2], [4, 3]] }],
+};
+
 // A phone on its side is all width: everybody may go in one row, with no room kept for growing.
 const isStrip = (h) => h < 330;
 const strip = (n) => ({ rows: [[...Array.from({ length: n - 1 }, (_, i) => i + 1), 'P', 0]] });
@@ -57,14 +67,15 @@ export function lines(sets, cols, px) {
   return { tops, height: y };
 }
 
-function measure(plan, players, w, h, s) {
-  const px = 1 / s, compact = isCompact(w, h);
+// `s` is screen pixels to a table unit. `ui` makes what must stay readable bigger, for a TV across the room.
+function measure(plan, players, w, h, s, { shared, ui }) {
+  const unit = 1 / s, px = ui / s, compact = isCompact(w, h);
   const frame = (compact ? 9 : 15) * px, gap = (compact ? 6 : 10) * px;
   const head = (isStrip(h) ? 24 : compact ? 30 : 36) * px;
   const pile = { w: CW * 2 + PILE_GAP + PAD * 2 + 10, h: CH + PAD * 2 };
-  const H = h * px - frame * 2 - gap * 2;
+  const H = h * unit - frame * 2 - gap * 2;
   const left = frame + gap + (plan.side ? pile.w + gap : 0);
-  const W = w * px - left - frame - gap;
+  const W = w * unit - left - frame - gap;
   const rows = [];
   for (const cells of plan.rows) {
     const free = W - gap * (cells.length - 1);
@@ -74,7 +85,7 @@ function measure(plan, players, w, h, s) {
       const sized = cells.map((c) => (c === 'P' ? pile.w : matWidth(cols)));
       const need = sized.reduce((t, x) => t + x, 0);
       if (need > free) continue;
-      const heights = cells.map((c) => (c === 'P' ? pile.h : (c ? head : 0) + PAD * 2 + lines(players[c].sets, cols, px).height));
+      const heights = cells.map((c) => (c === 'P' ? pile.h : (c || shared ? head : 0) + PAD * 2 + lines(players[c].sets, cols, px).height));
       row = { cells, cols, sized, spare: free - need, height: Math.max(...heights) };
     }
     if (!row) return null;
@@ -85,8 +96,8 @@ function measure(plan, players, w, h, s) {
   return { px, frame, gap, head, pile, left, rows, spareH: H - tall, H };
 }
 
-function place(plan, players, w, h, s) {
-  const m = measure(plan, players, w, h, s);
+function place(plan, players, w, h, s, how) {
+  const m = measure(plan, players, w, h, s, how);
   const { px, frame, gap, head, rows } = m;
   const mats = [];
   let piles = null, y = frame + gap;
@@ -98,7 +109,7 @@ function place(plan, players, w, h, s) {
       const width = row.sized[i] + (seats ? (c === 'P' ? 0 : row.spare / seats) : row.spare);
       if (c === 'P') piles = { x, y, w: width, h: height };
       else {
-        const top = c ? head : 0;
+        const top = c || how.shared ? head : 0;
         const { height: tall } = lines(players[c].sets, row.cols, px);
         const block = colsWidth(row.cols) + BANK_GAP + CW + FAN * 0.5;
         mats[c] = { x, y, w: width, h: height, head: top, cols: row.cols, ox: (width - block) / 2, oy: top + Math.max(PAD, (height - top - tall) / 2) };
@@ -108,20 +119,21 @@ function place(plan, players, w, h, s) {
     y += height + gap;
   }
   if (!piles) piles = { x: frame + gap, y: frame + gap, w: m.pile.w, h: m.H };
-  return { scale: s, px, frame, PW: w * px, PH: h * px, mats, piles, compact: isCompact(w, h) };
+  return { scale: s, px, frame, PW: w / s, PH: h / s, mats, piles, compact: isCompact(w, h) };
 }
 
-// `players` starts with you, then everybody else in turn order.
-export function tableLayout(players, w, h) {
-  const plans = [...(isStrip(h) ? [strip(players.length)] : []), ...(w > h * 1.05 ? WIDE : TALL)[players.length - 1]];
+// `players` starts with you, then everybody else in turn order. On a `shared` screen it is just the turn order.
+export function tableLayout(players, w, h, { shared = false, ui = 1 } = {}) {
+  const how = { shared, ui };
+  const plans = shared ? SHARED[players.length] : [...(isStrip(h) ? [strip(players.length)] : []), ...(w > h * 1.05 ? WIDE : TALL)[players.length - 1]];
   let best = null;
   for (const plan of plans) {
-    let lo = 0.05, hi = MAX_SCALE;
+    let lo = 0.05, hi = MAX_SCALE * ui;
     for (let i = 0; i < 16; i++) {
       const mid = (lo + hi) / 2;
-      if (measure(plan, players, w, h, mid)) lo = mid; else hi = mid;
+      if (measure(plan, players, w, h, mid, how)) lo = mid; else hi = mid;
     }
-    if (measure(plan, players, w, h, lo) && (!best || lo > best.s * 1.08)) best = { plan, s: lo };
+    if (measure(plan, players, w, h, lo, how) && (!best || lo > best.s * 1.08)) best = { plan, s: lo };
   }
-  return best && place(best.plan, players, w, h, best.s);
+  return best && place(best.plan, players, w, h, best.s, how);
 }

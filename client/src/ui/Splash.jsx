@@ -11,7 +11,7 @@ const wanted = () => { try { return !sessionStorage.getItem(SEEN) && !reducedMot
 // The opening, once each time the game is opened. A tap skips it, and so does going straight back
 // into a game.
 export default function Splash() {
-  const [on, setOn] = useState(() => wanted() && !useAppStore.getState().invited);
+  const [on, setOn] = useState(() => wanted() && !useAppStore.getState().invited && !useAppStore.getState().asTable);
   const screen = useAppStore((s) => s.screen);
   const showing = on && screen === 'home';
   useEffect(() => {

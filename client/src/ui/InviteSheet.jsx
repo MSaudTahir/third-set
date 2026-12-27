@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useAppStore } from '../store/useAppStore.js';
-import { inviteLink, onlyHere, share } from '../net/invite.js';
+import { inviteLink, onlyHere, share, tableLink } from '../net/invite.js';
 import { qr } from './qr.js';
 import Icon from './Icon.jsx';
 
-function QrCode({ text }) {
+export function QrCode({ text }) {
   const cells = useMemo(() => qr(text), [text]);
   if (!cells) return null;
   const n = cells.length;
@@ -13,12 +13,15 @@ function QrCode({ text }) {
   return <svg className="qr" viewBox={`-4 -4 ${n + 8} ${n + 8}`} shapeRendering="crispEdges" role="img" aria-label="QR code for this game"><path d={`M-4 -4h${n + 8}v${n + 8}h${-n - 8}z`} fill="#fff" /><path d={d} fill="#14192b" /></svg>;
 }
 
-// For a friend across the table (the QR code) or somewhere else (the link).
-export default function InviteSheet({ code, onClose }) {
+// For a friend across the table (the QR code) or somewhere else (the link). With `table`, for the TV
+// or tablet that is to show the table.
+export default function InviteSheet({ code, table = false, onClose }) {
   const pushToast = useAppStore((s) => s.pushToast);
   const [copied, setCopied] = useState(false);
   const first = useRef(null);
-  const link = inviteLink(code);
+  const link = table ? tableLink(code) : inviteLink(code);
+  const title = table ? 'Show the table on a TV or tablet' : 'Invite friends';
+  useEffect(() => useAppStore.subscribe((s) => { if (table && s.screens) onClose(); }), []); // eslint-disable-line react-hooks/exhaustive-deps -- it is up
   useEffect(() => {
     const before = document.activeElement;
     first.current?.focus();
@@ -27,16 +30,16 @@ export default function InviteSheet({ code, onClose }) {
     return () => { window.removeEventListener('keydown', onKey); before?.focus?.(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function send() {
-    const how = await share(code);
+    const how = await (table ? share(code, link, 'The table for our Third Set game') : share(code));
     if (how === 'copied') { setCopied(true); setTimeout(() => setCopied(false), 2000); }
     if (how === 'failed') pushToast('Could not copy. Hold the link to copy it.');
   }
   return (
     <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <motion.div className="modal-sheet invite" role="dialog" aria-modal="true" aria-label="Invite friends" initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 24 }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.3, 1] }}>
-        <header><h2>Invite friends</h2><button className="btn ghost icon" onClick={onClose} aria-label="Close"><Icon name="close" size={16} /></button></header>
+      <motion.div className="modal-sheet invite" role="dialog" aria-modal="true" aria-label={title} initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 24 }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.3, 1] }}>
+        <header><h2>{title}</h2><button className="btn ghost icon" onClick={onClose} aria-label="Close"><Icon name="close" size={16} /></button></header>
         <QrCode text={link} />
-        <p>Scan with a phone camera, or send the link.</p>
+        <p>{table ? 'Open this on the TV or tablet. The phones then show only their hands.' : 'Scan with a phone camera, or send the link.'}</p>
         <output className="invite-link">{link.replace(/^https?:\/\//, '')}</output>
         {onlyHere && <p className="invite-warn">You opened the game on this computer only, so this link won’t work anywhere else. Open the game at its shared address to invite people.</p>}
         <button ref={first} className="btn block big" onClick={send}><Icon name={copied ? 'check' : 'share'} size={18} /> {copied ? 'Link copied' : 'Send link'}</button>

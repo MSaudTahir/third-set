@@ -6,6 +6,9 @@
 // `drop(roomId)` are called after anything worth keeping changed. `players` (server/players.js) is
 // optional; with it, a connection that has a `device` id is remembered between visits.
 //
+// A connection with a room but no pid is a screen: a TV or tablet that shows the table to everyone
+// round it. It sees only what the whole table may see, and can do nothing but leave.
+//
 // A seat with `bot` set is a computer player ('easy' or 'hard'). It has no connection: the hub makes
 // its moves after a pause, for as long as somebody real is there to see them. `later(fn, ms)` is how
 // it waits; `pace()` can shorten the pauses.
@@ -16,7 +19,7 @@ import { awaited, DOZE_AFTER, NUDGE_AFTER, SKIP_AFTER } from '../shared/turn.js'
 import { decide, LEVELS } from './brain.js';
 import { createGame, reduce, DEFAULT_RULES } from './game.js';
 import { viewFor } from './view.js';
-import { sweepRooms } from './rooms.js';
+import { inUse, sweepRooms } from './rooms.js';
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, avoids look-alikes. 32, so a byte maps evenly
 const MAX_ROOMS = 1000;
@@ -24,6 +27,7 @@ const MAX_MESSAGE = 4096;      // the longest real move is a few hundred charact
 const BURST = 40;              // messages a connection may send at once,
 const PER_SECOND = 10;         // and how fast that allowance comes back
 const AWAY_MS = 60 * 1000;     // how long someone must be gone before the table may play on without them
+const MAX_SCREENS = 4;         // to one table
 const REACT_EVERY = 1200;      // one face at a time
 const BOTS = [['Pip', 'robot'], ['Nova', 'alien'], ['Moss', 'frog'], ['Juno', 'owl'], ['Otto', 'octopus'], ['Biscuit', 'bear'], ['Pepper', 'penguin']];
 // The guided first game: a short one, always dealt the same, so there is something of everything to
@@ -54,9 +58,12 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     return Object.fromEntries(room.players.map((p) => [p.id, !!p.bot || !!room.connected.get(p.id)]));
   }
 
+  // Everybody to tell, with who they are: null for a screen.
+  const everyone = (room) => [...room.players.map((p) => [p.id, room.sockets.get(p.id)]).filter(([, conn]) => conn), ...[...room.screens].map((conn) => [null, conn])];
+
   function broadcastLobby(room) {
-    for (const p of room.players) {
-      room.sockets.get(p.id)?.send({
+    for (const [pid, conn] of everyone(room)) {
+      conn.send({
         type: 'lobby',
         roomId: room.id,
         isPublic: room.isPublic,
@@ -66,15 +73,16 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
         hostId: room.hostId,
         phase: room.phase,
         winner: room.gameState ? room.gameState.winner : null,
-        you: p.id,
+        screens: room.screens.size,
+        you: pid,
       });
     }
   }
 
   function broadcastViews(room) {
-    for (const p of room.players) {
-      room.sockets.get(p.id)?.send({
-        type: 'view', view: viewFor(room.gameState, p.id), connected: connectedMapFor(room), icons: Object.fromEntries(room.players.map((q) => [q.id, q.icon])), bots: room.players.filter((q) => q.bot).map((q) => q.id), hostId: room.hostId, roomId: room.id, idle: idleFor(room),
+    for (const [pid, conn] of everyone(room)) {
+      conn.send({
+        type: 'view', screens: room.screens.size, view: viewFor(room.gameState, pid), connected: connectedMapFor(room), icons: Object.fromEntries(room.players.map((q) => [q.id, q.icon])), bots: room.players.filter((q) => q.bot).map((q) => q.id), hostId: room.hostId, roomId: room.id, idle: idleFor(room),
       });
     }
     room.gameState.events = []; // consumed: a later re-broadcast (a reconnect, say) must not replay them
@@ -86,7 +94,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     const { since, nudged } = quiet;
     return { ago: now() - since, nudged: nudged && { pid: nudged.pid, by: nudged.by, ago: now() - nudged.at }, dozing: seated.filter((p) => p.dozing).map((p) => p.id) };
   }
-  const tellAll = (room, msg) => { for (const p of room.players) room.sockets.get(p.id)?.send(msg); };
+  const tellAll = (room, msg) => { for (const [, conn] of everyone(room)) conn.send(msg); };
   const tellIdle = (room) => tellAll(room, { type: 'idle', idle: idleFor(room) });
 
   const broadcast = (room) => (room.phase === 'lobby' ? broadcastLobby(room) : broadcastViews(room));
@@ -94,7 +102,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   function roomListPayload() {
     const list = [];
     for (const room of rooms.values()) {
-      if (room.phase !== 'lobby' || !room.isPublic) continue;
+      if (room.phase !== 'lobby' || !room.isPublic || !room.players.length) continue;
       const host = room.players.find((p) => p.id === room.hostId);
       list.push({
         roomId: room.id,
@@ -151,6 +159,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   // A tab already in a room that hosts or joins another must not stay behind as a ghost player.
   function detach(conn) {
     const room = rooms.get(conn.roomId);
+    if (room?.screens.delete(conn)) { broadcast(room); return; } // the phones get their table back
     if (!room || room.sockets.get(conn.pid) !== conn) return;
     room.sockets.delete(conn.pid);
     room.connected.set(conn.pid, false);
@@ -171,7 +180,16 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     room.connected.delete(pid);
     forgetPlayer(pid);
     if (room.hostId === pid) room.hostId = (room.players.find((p) => room.connected.get(p.id)) || room.players.find((p) => !p.bot))?.id ?? null;
-    if (!room.players.some((p) => !p.bot)) { room.players = []; rooms.delete(room.id); } // nobody real is left
+    if (!room.players.some((p) => !p.bot)) clearTable(room); // nobody real is left
+  }
+
+  // Everybody has gone. A screen that is still on waits for the next people to sit down.
+  function clearTable(room) {
+    for (const p of room.players) forgetPlayer(p.id);
+    if (!room.screens.size) { room.players = []; rooms.delete(room.id); return; }
+    Object.assign(room, { players: [], hostId: null, phase: 'lobby', gameState: null, emptySince: null });
+    room.sockets.clear();
+    room.connected.clear();
   }
 
   // One move, by a player or on their behalf.
@@ -217,7 +235,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   function leaveTable(room, pid) {
     const over = room.phase === 'playing' && play(room, pid, { type: 'leave' });
     unseat(room, pid);
-    if (room.players.length) broadcast(room);
+    if (rooms.has(room.id)) broadcast(room);
     if (over) quietly(() => countGame(room));
     broadcastRoomList();
   }
@@ -259,6 +277,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     players: [],           // [{ id, name, icon, device, bot }] in join order; `device` is private, never send it
     connected: new Map(),  // pid -> bool
     sockets: new Map(),    // pid -> connection
+    screens: new Set(),    // connections that show the table to everyone
     hostId: null,
     phase: 'lobby',        // 'lobby' | 'playing' | 'over'
     gameState: null,
@@ -282,6 +301,23 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     if (!slow || pid === conn.pid || !awaited(room.gameState).includes(pid)) throw new Error('Nobody is waiting for them any more');
     if (!room.connected.get(pid)) throw new Error(`${slow.name} lost connection`);
     return slow;
+  }
+
+  function roomByCode(conn, code) {
+    const meter = meters.get(conn);
+    if (meter.misses >= WRONG_CODES) throw new Error('Too many wrong codes. Reload the page to try again.');
+    const room = rooms.get(String(code || '').trim().toUpperCase());
+    if (!room) meter.misses += 1;
+    return room;
+  }
+
+  function showOn(conn, room) {
+    if (room.screens.size >= MAX_SCREENS) throw new Error('That table is on enough screens already');
+    detach(conn);
+    room.screens.add(conn);
+    place(conn, room.id, null);
+    conn.send({ type: 'watching', roomId: room.id });
+    broadcast(room);
   }
 
   // Before a room: these work from the home screen.
@@ -312,17 +348,33 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     },
 
     joinRoom(conn, msg) {
-      const meter = meters.get(conn);
-      if (meter.misses >= WRONG_CODES) throw new Error('Too many wrong codes. Reload the page to try again.');
-      const room = rooms.get(String(msg.roomId || '').trim().toUpperCase());
-      if (!room) { meter.misses += 1; throw new Error('No game found with that code'); }
+      const room = roomByCode(conn, msg.roomId);
+      if (!room) throw new Error('No game found with that code');
       if (room.phase !== 'lobby') throw new Error('That game has already started');
       if (room.players.length >= MAX_PLAYERS) throw new Error('That game is full');
-      seat(conn, room, cleanName(msg.name) || `Player${room.players.length + 1}`, msg.icon);
+      const pid = seat(conn, room, cleanName(msg.name) || `Player${room.players.length + 1}`, msg.icon);
+      room.hostId ??= pid; // the first to sit down at a table that a screen opened
       broadcastLobby(room);
       broadcastRoomList();
     },
   };
+
+  // A TV or tablet as the table: a new one, or one that people are already at. `again` is a screen
+  // that lost its line, which simply goes home if the table has gone.
+  Object.assign(lobbyMoves, {
+    openTable(conn, msg) {
+      if (rooms.size >= MAX_ROOMS) throw new Error('The server is full right now. Try again in a few minutes.');
+      const room = makeRoom(newRoomId(), { isPublic: false, pack: deckFor(msg.pack).id });
+      rooms.set(room.id, room);
+      showOn(conn, room);
+    },
+    watch(conn, msg) {
+      const room = roomByCode(conn, msg.roomId);
+      if (room) showOn(conn, room);
+      else if (msg.again) sendHome(conn);
+      else throw new Error('No game found with that code');
+    },
+  });
 
   // Your own record, from any screen.
   const playerMoves = {
@@ -338,8 +390,14 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   const roomMoves = {
     leaveRoom(conn, room) {
       const { pid } = conn;
-      place(conn, null, null);
-      leaveTable(room, pid);
+      if (pid) {
+        place(conn, null, null);
+        leaveTable(room, pid);
+      } else {
+        detach(conn);
+        place(conn, null, null);
+        if (!room.players.length && !room.screens.size) rooms.delete(room.id);
+      }
       sendHome(conn);
     },
 
@@ -413,6 +471,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
         const other = room.sockets.get(p.id);
         if (other) { other.send({ type: 'roomClosed' }); sendHome(other); }
       }
+      for (const screen of room.screens) { screen.send({ type: 'roomClosed' }); sendHome(screen); }
       broadcastRoomList();
     },
 
@@ -492,6 +551,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     }
     const room = rooms.get(conn.roomId);
     if (!room) throw new Error('Not in a game. Host or join one first.');
+    if (!conn.pid && msg.type !== 'leaveRoom') throw new Error('This screen only shows the table');
     if (Object.hasOwn(roomMoves, msg.type)) { roomMoves[msg.type](conn, room, msg); return; }
     if (room.phase !== 'playing') throw new Error('Game is not in progress');
     if (msg.type === 'leave') throw new Error('Unknown message type: leave'); // leaveRoom, which gives up the seat too
@@ -580,6 +640,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     },
     adopt(conn) {
       const room = rooms.get(conn.roomId);
+      if (room && !conn.pid) { room.screens.add(conn); return; }
       if (!room?.players.some((p) => p.id === conn.pid)) { place(conn, null, null); return; }
       room.sockets.set(conn.pid, conn);
       backAgain(room, conn.pid);
@@ -589,11 +650,11 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     // Drops rooms everybody left (see server/rooms.js). Returns whether any are still waiting to go.
     sweep() {
       const was = new Map([...rooms.values()].map((r) => [r, r.emptySince]));
-      const removed = sweepRooms(rooms, now(), (room) => room.players.forEach((p) => forgetPlayer(p.id)));
+      const removed = sweepRooms(rooms, now(), (room) => { clearTable(room); if (rooms.has(room.id)) broadcast(room); });
       for (const [room, since] of was) if (!rooms.has(room.id) || room.emptySince !== since) keep(room.id);
       if (removed) broadcastRoomList();
       return [...rooms.values()].some((r) => r.emptySince != null);
     },
-    hasEmptyRooms: () => [...rooms.values()].some((r) => ![...r.connected.values()].some(Boolean)),
+    hasEmptyRooms: () => [...rooms.values()].some((r) => !inUse(r)),
   };
 }

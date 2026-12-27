@@ -1088,3 +1088,25 @@ settings, and the camera, are gone.
   a refusal and paying within nine turns. A change to `brain.js`, `easy.js` or the deck order means picking again; the
   test in `test/hub.test.js` says so. Newcomers see the button on the home screen, everybody in How to play.
 - `scripts/checks/guide-test.mjs` checks all of it by doing only what the screen lights up.
+
+## 32. Addendum: the table on a screen of its own
+
+- **What it is.** A TV, tablet or laptop shows the table to everyone in the room, and each phone holds only its hand.
+- **Protocol.** `openTable {pack}` makes a private room with nobody in it; the first to join hosts. `watch {roomId}` shows a room
+  that exists, at any point in a game. Both answer `watching {roomId}`, then the usual `lobby` and `view` messages with
+  `you: null`. Those messages carry `screens`, how many there are (four at most), to everybody.
+- **In the hub** a screen is a connection with a `roomId` and no `pid`, kept in `room.screens`. It can only `leaveRoom`; anything
+  else is refused before it is looked at. `viewFor(state, null)` holds no hands. When the last player goes, a room with a
+  screen on is cleared instead of deleted, so the next people can sit down. A game that everyone's phones dropped out
+  of is cleared after the usual half hour.
+- **Coming back.** The browser keeps the code in `md-screen` and sends `watch {again: true}` on a new line; if the room has gone
+  it simply goes home. `/?table=CODE` and `/?table` are links to the same two things.
+- **The shared screen** is `screens/SharedScreen.jsx`. `tableLayout(..., {shared: true, ui})` gives everybody a name plate, clockwise.
+  `html.tv` raises the root font size with the window, and `ui` passes that on to the table's `--px`.
+  `table/useShow.js` plays out the moves for it and for `GameScreen` alike.
+- **The phone.** `HandRoom` stands where the table was, with your bank to drop cards on. Everything else has its
+  `data-anchor` just past the top edge (`.off-table`), so cards leave and arrive that way, and only your own cards fly. When a card needs
+  something chosen from the table, the table comes back with only the players it concerns (`whoFor` in
+  `targeting.js`, `only` in `Table.jsx`). Touch devices do this by themselves as soon as a screen is on; others keep their table.
+  `tableHere` in the store is the player's own choice.
+- `scripts/checks/shared-test.mjs` plays it with one screen and three phones, for a TV and for a tablet.

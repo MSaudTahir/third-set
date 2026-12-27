@@ -5,7 +5,8 @@ import { curve, move, ring } from './effects.js';
 import { seatColor } from './seatColor.js';
 import { paced } from '../ui/speed.js';
 
-const plate = (view, pid) => document.querySelector(pid === view.you ? '.dock-me' : `.seat-plate[data-pid="${pid}"] .plate-face`);
+const plate = (view, pid) => // yours is in the bar
+  document.querySelector(pid === view.you ? '.dock-me' : `.seat-plate[data-pid="${pid}"] .plate-face`);
 const centre = (el) => { const r = el?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.min(r.width, 60) } : null; };
 
 function token(from, to, hex, delay) {
@@ -19,13 +20,14 @@ function token(from, to, hex, delay) {
   ring(to, hex, { delay: delay + ms - 40, big: 1.4 });
 }
 
-function banner(delay) {
-  const box = document.querySelector('.table-scene')?.getBoundingClientRect();
+function banner(delay, text) {
+  const box = document.querySelector('.table-scene, .hand-room')?.getBoundingClientRect();
   if (!box) return 0;
   const ms = paced(1250);
+  document.querySelectorAll('.turn-banner').forEach((old) => old.remove()); // only the latest turn is news
   const el = document.createElement('div');
   el.className = 'turn-banner';
-  el.textContent = 'Your turn';
+  el.textContent = text;
   layer().appendChild(el);
   const { width, height } = el.getBoundingClientRect();
   const x = box.left + (box.width - width) / 2;
@@ -54,5 +56,7 @@ export function showTurn(before, view, delay) {
     const to = centre(plate(view, view.turn));
     if (from && to) token(from, to, seatColor(view, view.turn), delay);
   }
-  return view.turn === view.you ? banner(before ? delay + 260 : delay) : 0;
+  const at = before ? delay + 260 : delay;
+  if (!view.you) return banner(at, `${view.players.find((p) => p.id === view.turn)?.name}’s turn`);
+  return view.turn === view.you ? banner(at, 'Your turn') : 0;
 }

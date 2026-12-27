@@ -47,7 +47,7 @@ export default function AwayBar({ view }) {
   return (
     <div className="away-bar" role="status">
       <span><b>{name}</b> lost connection</span>
-      <button className="btn small" disabled={left > 0} onClick={playOn}>{left > 0 ? `Play on in ${left}` : 'Play on'}</button>
+      {view.you && <button className="btn small" disabled={left > 0} onClick={playOn}>{left > 0 ? `Play on in ${left}` : 'Play on'}</button>}
     </div>
   );
 }
@@ -56,6 +56,7 @@ function SlowBar({ pid, name, idle, view }) {
   const now = Date.now();
   const dozing = idle.dozing.includes(pid);
   const nudged = idle.nudged?.pid === pid;
+  if (!dozing && !nudged && !view.you) return null;
   if (!dozing && !nudged && now - idle.since < NUDGE_AFTER) return null;
   const left = Math.ceil((dozing ? DOZE_AFTER - (now - idle.since) : nudged ? SKIP_AFTER - (now - idle.nudged.at) : 0) / 1000);
   async function skip() {
@@ -64,7 +65,7 @@ function SlowBar({ pid, name, idle, view }) {
   return (
     <div className="away-bar" role="status">
       <span>{dozing ? <><b>{name}</b> is not answering</> : nudged ? <><b>{name}</b> was nudged</> : <>Waiting for <b>{name}</b></>}</span>
-      {dozing || nudged
+      {!view.you ? null : dozing || nudged
         ? <button className="btn small" disabled={left > 0} onClick={skip}>{left > 0 ? `Skip in ${left}` : 'Skip'}</button>
         : <button className="btn small" onClick={() => send({ type: 'nudge', pid })}>Nudge</button>}
     </div>

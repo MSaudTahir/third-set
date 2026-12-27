@@ -20,6 +20,7 @@ const PATHS = {
   plus: <><path d="M12 5v14" /><path d="M5 12h14" /></>,
   minus: <><path d="M5 12h14" /></>,
   reset: <><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" /><path d="M3.5 4.5V10h5.5" /></>,
+  undo: <><path d="M8.5 4 3.5 9l5 5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H9" /></>,
   left: <><path d="M14.5 5.5 8 12l6.5 6.5" /></>,
   right: <><path d="M9.5 5.5 16 12l-6.5 6.5" /></>,
   close: <><path d="M6 6l12 12" /><path d="M18 6 6 18" /></>,

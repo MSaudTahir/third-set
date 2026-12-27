@@ -19,6 +19,7 @@ export default function PlayTab({ startCode, asMe, online, onCards }) {
   const choosePack = useAppStore((s) => s.choosePack);
   const last = useAppStore((s) => s.profile.last);
   const showHelp = useAppStore((s) => s.showHelp);
+  const isNew = useAppStore((s) => !s.learned && !s.profile.games);
   const asked = useAppStore((s) => waitingOn(s)?.msg);
   const hosting = asked?.type === 'hostGame';
   const joining = asked?.type === 'joinRoom' && asked.roomId;
@@ -31,6 +32,7 @@ export default function PlayTab({ startCode, asMe, online, onCards }) {
   const me = () => { const { name, icon } = useAppStore.getState(); return { name, icon }; };
   const host = () => asMe(() => send({ type: 'hostGame', ...me(), isPublic: kind === 'open', pack: packId }));
   const alone = () => asMe(() => practise({ ...me(), ...rival, pack: packId }));
+  const learn = () => asMe(() => practise({ ...me(), guide: true, pack: packId }));
   const joinRoom = (roomId) => asMe(() => send({ type: 'joinRoom', roomId, ...me() }));
   function joinByCode() {
     if (code.trim().length < 4) { codeBox.current.focus(); return; }
@@ -42,7 +44,10 @@ export default function PlayTab({ startCode, asMe, online, onCards }) {
       <section className="play-hero">
         <Logo />
         {last && <p className="home-line">{lastGame(last)}</p>}
-        <button className="btn ghost small how-btn" onClick={() => showHelp(true)}>How to play</button>
+        <div className="how-row">
+          {isNew && <button className="btn small learn-btn" onClick={learn}>First game with hints</button>}
+          <button className="btn ghost small how-btn" onClick={() => showHelp(true)}>How to play</button>
+        </div>
         <Faves onOpen={onCards} />
       </section>
 

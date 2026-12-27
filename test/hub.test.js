@@ -458,3 +458,31 @@ test('practice is not counted, a game with a friend and a computer is', () => {
   assert.deepEqual(run(false), []);
   assert.deepEqual(run(true), ['a', 'b']);
 });
+
+test('the guided first game is short, always the same, and following the hints wins it', () => {
+  const play = () => {
+    let time = 1000;
+    const { hub, ann, waits, step } = withBots({ type: 'practise', name: 'Ann', guide: true }, () => time);
+    const { view } = ann.last('view'), hand = view.players[0].hand, did = new Set();
+    assert.equal(view.rules.setsToWin, 2);
+    assert.equal(view.players.length, 2);
+    for (let i = 0; i < 400 && ann.last('view').view.phase === 'playing'; i++) {
+      const msg = decide(ann.last('view').view, 'hard');
+      if (msg) { did.add(msg.action || msg.type); time += 1000; say(hub, ann, msg); } else if (waits.length) step();
+    }
+    const end = ann.last('view').view;
+    return { hand, won: end.winner === end.you, turns: end.turnNo, did: [...did] };
+  };
+  const first = play();
+  assert.deepEqual(play(), first);
+  assert.ok(first.won && first.turns <= 12, JSON.stringify(first));
+  for (const kind of ['property', 'bank', 'rent', 'pay', 'passGo', 'jsn']) assert.ok(first.did.includes(kind), kind);
+});
+
+test('the pauses of computer players can be shortened', () => {
+  const waits = [];
+  const hub = createHub({ later: (fn, ms) => waits.push(ms), pace: () => 0.5 });
+  const ann = join(hub, { type: 'practise', name: 'Ann', count: 1, level: 'easy' });
+  say(hub, ann, { type: 'endTurn' });
+  assert.equal(waits[0], 750);
+});

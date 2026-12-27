@@ -12,7 +12,7 @@ export const PICKS = ['propColor', 'moveColor', 'rentColor'];
 // Which colour is this card for? The card itself comes out of your hand and waits here, between its
 // two colours or beside all ten. Each colour shows how far along you are and what it is worth, and
 // one press settles it: the card turns to that colour and goes. Your sets below stay tappable too.
-export default function ColorPicker({ targeting, view, onPick }) {
+export default function ColorPicker({ targeting, view, onPick, hinted }) {
   const { cardId, kind } = targeting;
   const card = cardById(cardId);
   const holder = useRef(null);
@@ -57,7 +57,7 @@ export default function ColorPicker({ targeting, view, onPick }) {
       <button
         key={c}
         data-color={c}
-        className={`chip-btn pick-tile${owned(c) ? ' owned' : ''}${aim === c ? ' aimed' : ''}`}
+        className={`chip-btn pick-tile${owned(c) ? ' owned' : ''}${aim === c ? ' aimed' : ''}${hinted === c ? ' hinted' : ''}`}
         style={{ '--c': hex, '--on': inkOn(hex) }}
         onPointerEnter={(e) => e.pointerType === 'mouse' && setAim(c)}
         onPointerLeave={() => !busy.current && setAim(null)}

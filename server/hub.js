@@ -8,7 +8,7 @@
 //
 // A seat with `bot` set is a computer player ('easy' or 'hard'). It has no connection: the hub makes
 // its moves after a pause, for as long as somebody real is there to see them. `later(fn, ms)` is how
-// it waits.
+// it waits; `pace()` can shorten the pauses.
 import { deckFor, isPack, MAX_PLAYERS } from '../shared/cards.js';
 import { ICONS } from '../shared/icons.js';
 import { REACTIONS } from '../shared/reactions.js';
@@ -26,6 +26,9 @@ const PER_SECOND = 10;         // and how fast that allowance comes back
 const AWAY_MS = 60 * 1000;     // how long someone must be gone before the table may play on without them
 const REACT_EVERY = 1200;      // one face at a time
 const BOTS = [['Pip', 'robot'], ['Nova', 'alien'], ['Moss', 'frog'], ['Juno', 'owl'], ['Otto', 'octopus'], ['Biscuit', 'bear'], ['Pepper', 'penguin']];
+// The guided first game: a short one, always dealt the same, so there is something of everything to
+// learn from in the first few turns.
+export const GUIDE = { seed: 425, rules: { setsToWin: 2, cashRequired: 0 }, level: 'easy' };
 const WRONG_CODES = 10;        // guesses at a private room before a connection stops being heard
 
 // How long a computer player seems to think. A card it plays is shown to everyone first, so the next
@@ -39,7 +42,7 @@ const hex = (n) => Array.from(bytes(n), (b) => b.toString(16).padStart(2, '0')).
 // the server never trusts that: a name goes on everyone's screen.
 const cleanName = (raw) => String(raw || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
 
-export function createHub({ save = () => {}, drop = () => {}, now = Date.now, players = null, later = setTimeout } = {}) {
+export function createHub({ save = () => {}, drop = () => {}, now = Date.now, players = null, later = setTimeout, pace = () => 1 } = {}) {
   const rooms = new Map();       // roomId -> room
   const tokens = new Map();      // token -> { roomId, pid }
   const home = new Set();        // connections not in a room, who get the list of open games
@@ -192,7 +195,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     if (!bot || room.thinking || !someoneHere(room)) return;
     const { pending, playsLeft } = room.gameState;
     room.thinking = true;
-    later(() => { room.thinking = false; moveBot(room); }, pending ? THINK.answer : playsLeft === 3 ? THINK.first : playsLeft ? THINK.play : THINK.last);
+    later(() => { room.thinking = false; moveBot(room); }, pace() * (pending ? THINK.answer : playsLeft === 3 ? THINK.first : playsLeft ? THINK.play : THINK.last));
   }
 
   function moveBot(room) {
@@ -219,9 +222,9 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     broadcastRoomList();
   }
 
-  function deal(room) {
+  function deal(room, seed) {
     if (room.players.length < 2) throw new Error('Need at least 2 players');
-    room.gameState = createGame(room.players.map((p) => ({ id: p.id, name: p.name })), undefined, room.rules, room.pack);
+    room.gameState = createGame(room.players.map((p) => ({ id: p.id, name: p.name })), seed, room.rules, room.pack);
     room.phase = 'playing';
     room.quiet = { since: now(), nudged: null };
     for (const p of room.players) delete p.dozing;
@@ -510,9 +513,16 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   /* ---------- keeping rooms ---------- */
 
   // Practice: a table with nobody but the computer, dealt straight away.
-  function practise(conn, { level, count, ...msg }) {
+  // `guide` asks for the first game that the hints were made for.
+  function practise(conn, { level, count, guide, ...msg }) {
     lobbyMoves.hostGame(conn, { ...msg, isPublic: false });
     const room = rooms.get(conn.roomId);
+    if (guide) {
+      room.rules = { ...GUIDE.rules };
+      roomMoves.addComputer(conn, room, { level: GUIDE.level });
+      deal(room, GUIDE.seed);
+      return;
+    }
     for (let i = 0; i < Math.max(1, Math.min(MAX_PLAYERS - 1, Number(count) || 1)); i++) roomMoves.addComputer(conn, room, { level });
     roomMoves.start(conn, room);
   }

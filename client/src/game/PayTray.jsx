@@ -32,7 +32,7 @@ export default function PayTray({ me, amount, selected, onToggle }) {
         transition={{ type: 'spring', stiffness: 380, damping: 30 }}
         className={`pay-card${isSel ? ' sel' : ''}`}
       >
-        <InspectCard id={id} className="card" onTap={() => onToggle(id)} />
+        <InspectCard id={id} on={isSel} className="card" onTap={() => onToggle(id)} />
         <span className="pay-sub">{sub}</span>
         {isSel && <span className="pay-check"><Icon name="check" size={13} strokeWidth={3} /></span>}
       </motion.div>

@@ -24,7 +24,7 @@
 .play-hero .logo { flex: 0 1 auto; min-height: 0; max-width: 260px; max-height: 118px; }
 .home-line { margin: 8px 0 0; color: var(--ink-dim); line-height: 1.4; text-wrap: balance; }
 .play-hero .home-line { display: none; }
-.how-btn { flex: none; margin-top: 8px; }
+.how-row { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
 /* The cards take what height is left, and bow out when there is too little to read them. */
 .home-faves { flex: 1 1 0; min-height: 0; width: 100%; container-type: size; overflow: visible; }
 .home-faves > div { height: 100%; display: flex; justify-content: center; align-items: center; }
@@ -172,3 +172,5 @@
 
 .sound-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; font-weight: 800; }
 .sound-row .seg { width: 170px; margin: 0; }
+/* Side by side where there is no height to spare. */
+@media (max-height: 480px) { .sound-rows { display: flex; gap: 16px; } .sound-row { flex: 1; margin-top: 8px; gap: 8px; font-size: 0.85rem; } .sound-row .seg { width: auto; flex: 1; } .sound-row .seg button { padding: 6px 4px; } }

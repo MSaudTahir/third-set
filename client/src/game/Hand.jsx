@@ -3,6 +3,7 @@ import { cardById, COLORS } from '../packs/active.js';
 import CardFace from '../cards/CardFace.jsx';
 import { rememberDrop, turnFor } from '../table/flight.js';
 import { play as sound } from '../ui/sound.js';
+import { pressable } from '../ui/press.js';
 import Icon from '../ui/Icon.jsx';
 
 // Your hand. On a wide screen every card is laid out flat, side by side, so you can always see the
@@ -16,7 +17,7 @@ const HandFace = memo(function HandFace({ id }) { return <CardFace card={cardByI
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-export default function Hand({ ids, playable, armedId, selected = [], awayId, sendingIds, onTap, onReorder, findDrop, describe, onDropOnTable, onView, onDragStart, onDragEnd }) {
+export default function Hand({ ids, playable, armedId, selected = [], awayId, sendingIds, hintId, onTap, onReorder, findDrop, describe, onDropOnTable, onView, onDragStart, onDragEnd }) {
   const [rot, setRot] = useState(null);   // null = never spun, so the wheel sits centred
   const [cw, setCw] = useState(120);
   const [width, setWidth] = useState(0);
@@ -66,6 +67,8 @@ export default function Hand({ ids, playable, armedId, selected = [], awayId, se
   // cards as actually fit and leaves the rest to the ◂ n / n ▸ counters.
   const maxAd = rowMode ? Infinity : Math.max(1.4, (width - cw * 0.95) / 2 / Math.max(spacing, 1));
   useEffect(() => { setRot(null); }, [n, rowMode]);
+  // The card a hint is about has to be in sight.
+  useEffect(() => { const i = ids.indexOf(hintId); if (i >= 0 && !rowMode) setRot(i); }, [hintId, n, rowMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // At most one move per screen refresh, however often the finger reports.
   function spinTo(value) {
@@ -255,8 +258,11 @@ export default function Hand({ ids, playable, armedId, selected = [], awayId, se
         return (
           <div
             key={id}
-            className={`hand-slot${isSel ? ' selected' : ''}${isArmed ? ' armed' : ''}${sendingIds?.includes(id) ? ' sending' : ''}${!rowMode && ad < 0.5 ? ' front' : ''}`}
+            className={`hand-slot${isSel ? ' selected' : ''}${isArmed ? ' armed' : ''}${sendingIds?.includes(id) ? ' sending' : ''}${!rowMode && ad < 0.5 ? ' front' : ''}${hintId === id && !isArmed ? ' hinted' : ''}`}
             data-idx={i}
+            {...pressable(cardById(id).name, () => onTap?.(id))}
+            aria-pressed={isArmed || isSel}
+            onFocus={(e) => { if (!rowMode && e.currentTarget.matches(':focus-visible')) setRot(i); }}
             style={{
               transform: `translate(-50%, 0) translate3d(${rowMode ? x : xr}px, ${lift}px, 0) rotate(${angle}deg) scale(${scale})`,
               zIndex: isArmed ? 200 : Math.round(100 - ad * 10) + (rowMode ? i : 0),

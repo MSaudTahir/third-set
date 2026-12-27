@@ -33,6 +33,7 @@
   display: inline-block; padding: 8px 18px; border-radius: var(--radius-pill); border: 2.5px solid var(--line);
   background: var(--paper); color: #14192b; font-weight: 800; font-size: 0.98rem; box-shadow: 0 4px 0 var(--line);
 }
+.stage-caption .stage-owed { display: table; margin: 0 auto 8px; padding: 6px 24px 8px; font-size: 1.7rem; line-height: 1.15; font-weight: 900; background: #ffc2bc; border-radius: var(--radius-md); }
 /* ---- moments: money, thefts and finished sets, called out where they happen ---- */
 .moment {
   position: fixed; left: 0; top: 0; padding: 5px 13px; border-radius: var(--radius-pill); white-space: nowrap;
@@ -64,6 +65,9 @@
 .howto strong { font-size: 1.02rem; }
 .howto p { margin: 2px 0 0; font-size: 0.88rem; line-height: 1.4; color: var(--ink-dim); }
 .howto-hands p { color: var(--ink); }
+.howto kbd { padding: 1px 6px; border-radius: 5px; background: var(--well); font: inherit; font-weight: 800; }
+.howto footer { padding: 10px 0 8px; border-top: 1.5px solid var(--panel-border); text-align: center; }
+@media (hover: none) { .howto li.howto-keys { display: none; } }
 
 /* ---- someone's connection dropped ---- */
 .away-bar { position: absolute; z-index: 245; top: calc(8px + var(--safe-top)); left: 8px; right: 8px; margin: 0 auto; width: fit-content; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 16px; min-height: 46px; border-radius: var(--radius-pill); background: var(--paper); border: 2.5px solid var(--line); box-shadow: 0 4px 0 var(--line); color: #14192b; font-size: 0.92rem; font-weight: 600; }

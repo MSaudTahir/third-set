@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { buildDeck } from '@shared/cards.js';
 import { ACTION_NAMES, cardById, money } from '../packs/active.js';
+import { useAppStore } from '../store/useAppStore.js';
+import { practise } from '../net/connection.js';
 import CardFace from '../cards/CardFace.jsx';
 import Icon from '../ui/Icon.jsx';
 
@@ -15,6 +17,9 @@ export default function HowTo({ rules, onClose }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const home = useAppStore((s) => s.screen === 'home' && !!s.name);
+  const packId = useAppStore((s) => s.packId);
+  const learn = () => { const { name, icon } = useAppStore.getState(); onClose(); practise({ guide: true, name, icon, pack: packId }); };
   const sets = rules?.setsToWin || 3;
   const steps = [
     [pick((c) => c.kind === 'property' && !c.wild && c.colors[0] === 'red'), `Finish ${sets} sets`, `Lay property cards in front of you. First to ${sets} wins${rules?.cashRequired ? `, with ${money(rules.cashRequired)} in the bank` : ''}.`],
@@ -31,8 +36,10 @@ export default function HowTo({ rules, onClose }) {
           {steps.map(([card, title, text]) => (
             <li key={title}><span className="howto-card"><CardFace card={card} /></span><div><strong>{title}</strong><p>{text}</p></div></li>
           ))}
-          <li className="howto-hands"><p>Tap a card twice to play it, or drag it to where it should go. Hold a card to see it up close. Tap a name to see that player’s cards closer and what they did last turn.</p></li>
+          <li className="howto-hands"><p>Tap a card twice to play it, or drag it to where it should go. Hold a card to see it up close. Tap a name to see that player’s cards closer and what they did last turn. You can take back a card you banked or placed until your next move.</p></li>
+          <li className="howto-hands howto-keys"><p><b>Keyboard:</b> arrows to choose, <kbd>Enter</kbd> to play, <kbd>B</kbd> bank, <kbd>E</kbd> end turn, <kbd>U</kbd> undo, <kbd>V</kbd> view a card, <kbd>Esc</kbd> cancel.</p></li>
         </ol>
+        {home && <footer><button className="btn small" onClick={learn}>Play a first game with hints</button></footer>}
       </motion.div>
     </motion.div>
   );

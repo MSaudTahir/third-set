@@ -4,6 +4,7 @@ import { ask } from '../../ui/ask.js';
 import IconPicker from '../../ui/IconPicker.jsx';
 import InstallCard from '../../ui/InstallCard.jsx';
 import NameField from '../../ui/NameField.jsx';
+import SpeedSwitch from '../../ui/SpeedSwitch.jsx';
 import SoundSwitch from '../../ui/SoundSwitch.jsx';
 import { lastGame } from './story.js';
 
@@ -23,7 +24,10 @@ export default function ProfileTab() {
       <section className="glass home-panel">
         <NameField />
         <IconPicker />
-        <div className="sound-row"><span>Sound</span><SoundSwitch /></div>
+        <div className="sound-rows">
+          <div className="sound-row"><span>Sound</span><SoundSwitch /></div>
+          <div className="sound-row"><span>Speed</span><SpeedSwitch /></div>
+        </div>
       </section>
       <div className="profile-side">
         <section className="glass home-panel">

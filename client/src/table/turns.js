@@ -1,8 +1,9 @@
 // The turn passing: a gold token hops from one player's plate to the next, and when it reaches you
-// the table says so once. Nothing here can be tapped or waited on.
+// the table says so once. Nothing here can be tapped.
 import { layer, later, reducedMotion } from './flight.js';
 import { curve, move, ring } from './effects.js';
 import { seatColor } from './seatColor.js';
+import { paced } from '../ui/speed.js';
 
 const plate = (view, pid) => document.querySelector(pid === view.you ? '.dock-me' : `.seat-plate[data-pid="${pid}"] .plate-face`);
 const centre = (el) => { const r = el?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.min(r.width, 60) } : null; };
@@ -20,7 +21,8 @@ function token(from, to, hex, delay) {
 
 function banner(delay) {
   const box = document.querySelector('.table-scene')?.getBoundingClientRect();
-  if (!box) return;
+  if (!box) return 0;
+  const ms = paced(1250);
   const el = document.createElement('div');
   el.className = 'turn-banner';
   el.textContent = 'Your turn';
@@ -37,18 +39,20 @@ function banner(delay) {
       { transform: at(0, 'rotate(-2deg)'), opacity: 1, offset: 0.28, easing: 'linear' },
       { transform: at(6, 'rotate(-2deg)'), opacity: 1, offset: 0.76, easing: 'ease-in' },
       { transform: at(110, 'rotate(3deg) scale(0.9)'), opacity: 0 },
-    ], { duration: 1250, delay, fill: 'both' });
-  later(() => el.remove(), delay + 1250);
+    ], { duration: ms, delay, fill: 'both' });
+  later(() => el.remove(), delay + ms);
+  return delay + ms;
 }
 
+// Returns how long until it has been said, or 0 if there is nothing to say.
 export function showTurn(before, view, delay) {
-  if (view.phase !== 'playing') return;
+  if (view.phase !== 'playing') return 0;
   const passed = before ? before.turn !== view.turn : view.turnNo === 1;
-  if (!passed || (before && before.turnNo > view.turnNo)) return;
+  if (!passed || (before && before.turnNo > view.turnNo)) return 0;
   if (before && !reducedMotion()) {
     const from = centre(plate(view, before.turn));
     const to = centre(plate(view, view.turn));
     if (from && to) token(from, to, seatColor(view, view.turn), delay);
   }
-  if (view.turn === view.you) banner(before ? delay + 260 : delay);
+  return view.turn === view.you ? banner(before ? delay + 260 : delay) : 0;
 }

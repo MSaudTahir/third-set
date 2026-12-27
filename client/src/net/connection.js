@@ -66,6 +66,7 @@ function hearTable(raw) {
   const store = useAppStore.getState();
   store.setSent(null);
   leaving = false;
+  store.setGuided(false);
   useAppStore.setState({ practice: false, connected: lineOpen() });
   store.showHome([]);
   if (lineOpen()) send({ type: 'listRooms' });
@@ -78,10 +79,11 @@ async function sitDown() {
   return table;
 }
 
-// `count` computer players of that `level`, dealt straight away.
+// `count` computer players of that `level`, or with `guide` the first game with hints, dealt straight away.
 export async function practise(how) {
   if (table) return;
   await sitDown();
+  useAppStore.getState().setGuided(!!how.guide);
   send({ type: 'practise', ...how });
 }
 

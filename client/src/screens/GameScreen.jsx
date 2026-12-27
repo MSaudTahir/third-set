@@ -5,17 +5,20 @@ import { useAppStore, waitingOn } from '../store/useAppStore.js';
 import { leaveRoom, send } from '../net/connection.js';
 import { ask } from '../ui/ask.js';
 import { useAttention, useScreenOn } from '../ui/attention.js';
+import Coach, { useHint } from '../game/Coach.jsx';
+import { useKeys } from '../game/useKeys.js';
 import Reactions from '../game/Reactions.jsx';
 import AwayBar from '../game/AwayBar.jsx';
 import { sortHand } from '../game/sortHand.js';
 import { suggestPayment, togglePayment } from '@shared/payment.js';
 import { showTurn } from '../table/turns.js';
-import { clearFlights, dealHands, eventCardIds, isOpening, reducedMotion, runFlights } from '../table/flight.js';
+import { clearFlights, dealHands, eventCardIds, isOpening, reducedMotion, runFlights, stageLeft } from '../table/flight.js';
 import { runMoments } from '../table/moments.js';
 import { beginBank, beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
 import { dropAt, dropInfo, dropRefusal, dropWords, takesDrop } from '../game/drops.js';
 import ColorPicker, { PICKS } from '../game/ColorPicker.jsx';
 import SoundSwitch from '../ui/SoundSwitch.jsx';
+import SpeedSwitch from '../ui/SpeedSwitch.jsx';
 import { play as sound } from '../ui/sound.js';
 import { tableThemes } from '../table/tableThemes.js';
 import Card, { CardBack, FlatCard } from '../cards/Card.jsx';
@@ -63,6 +66,8 @@ function Table() {
   const hostId = useAppStore((s) => s.hostId);
   const myPid = useAppStore((s) => s.myPid);
   const practice = useAppStore((s) => s.practice);
+  const guided = useAppStore((s) => s.guided);
+  const setGuided = useAppStore((s) => s.setGuided);
 
   const connected = useAppStore((s) => s.connected);
   const sent = useAppStore(waitingOn);
@@ -73,6 +78,19 @@ function Table() {
   const [endArmed, setEndArmed] = useState(false);
   const armRef = useRef(null);
 
+  // While a card is being shown off or your turn announced, nothing else is said on the table.
+  const [quiet, setQuiet] = useState(false);
+  const quietTimer = useRef({ until: 0 });
+  function hush(ms) {
+    const q = quietTimer.current;
+    const until = performance.now() + ms;
+    if (ms <= 0 || until <= q.until) return;
+    q.until = until;
+    clearTimeout(q.t);
+    setQuiet(true);
+    q.t = setTimeout(() => setQuiet(false), ms);
+  }
+
   // Fly the cards the server says moved, once React has committed the new view.
   const seenView = useRef(null);
   const [dealing, setDealing] = useState(() => isOpening(view) && !reducedMotion());
@@ -81,7 +99,7 @@ function Table() {
       const before = seenView.current;
       const landed = runFlights(view);
       runMoments(before, view, landed);
-      showTurn(before, view, landed);
+      hush(Math.max(stageLeft(), showTurn(before, view, landed)));
     }
     seenView.current = view;
     setArmedId(null);
@@ -98,8 +116,8 @@ function Table() {
 
   // A new game opens with the deal, once the table and the hand have settled into their sizes.
   useEffect(() => {
-    const t = dealing && setTimeout(() => { const now = useAppStore.getState().view; dealHands(now); showTurn(null, now, 1500); setDealing(false); }, 380);
-    return () => { clearTimeout(t); clearFlights(); };
+    const t = dealing && setTimeout(() => { const now = useAppStore.getState().view; dealHands(now); hush(Math.max(1500, showTurn(null, now, 1500))); setDealing(false); }, 380);
+    return () => { clearTimeout(t); clearTimeout(quietTimer.current.t); clearFlights(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (view && view.turn === view.you) sound('myturn', dealing ? 1400 : 0); }, [view?.turnNo]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -131,6 +149,9 @@ function Table() {
   const mustDiscard = !!(myTurn && !view.pending && me && me.hand.length > 7);
   const canEndTurn = !!(connected && myTurn && !view.pending && me && me.hand.length <= 7);
 
+  // Why a card can't be played right now, or nothing if it can.
+  const whyNot = !connected ? 'Not connected. Try again in a moment.' : view?.pending ? 'An action is waiting to resolve' : !myTurn ? 'Not your turn' : playsLeft <= 0 ? 'No plays left this turn' : null;
+
   // With no Not Tonight in hand there is nothing to decide — let it happen and say what happened. An
   // answer lost with the line is given again once it is back.
   useEffect(() => {
@@ -138,21 +159,22 @@ function Table() {
     const p = resp.pending;
     const actor = view.players.find((x) => x.id === p.actor);
     const label = ACTION_NAMES[p.type] || p.type;
+    const say = (text) => setTimeout(pushToast, stageLeft(), text); // once the card itself has been seen
     if (!resp.isTarget) {
       const t = view.players.find((x) => x.id === resp.targetId);
       send({ type: 'respond', action: 'accept', targetId: resp.targetId });
-      pushToast(`${t?.name} said ${ACTION_NAMES.justSayNo} — your ${label} was cancelled`);
+      say(`${t?.name} said ${ACTION_NAMES.justSayNo} — your ${label} was cancelled`);
       return;
     }
     if (MONEY_PENDING.has(p.type)) {
       if (payableCards(me).length === 0) {
         send({ type: 'respond', action: 'pay', cardIds: [] });
-        pushToast(`${actor?.name}'s ${label}: you had nothing to pay with`);
+        say(`${actor?.name}'s ${label}: you had nothing to pay with`);
       }
       return; // otherwise the pay tray opens
     }
     send({ type: 'respond', action: 'accept' });
-    pushToast(`${actor?.name} played ${label} on you — no ${ACTION_NAMES.justSayNo} in hand`);
+    say(`${actor?.name} played ${label} on you — no ${ACTION_NAMES.justSayNo} in hand`);
   }, [resp?.sig, haveJSN, connected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Owing money opens the pay tray.
@@ -173,7 +195,7 @@ function Table() {
     const need = me ? me.hand.length - 7 : 0;
     if (mustDiscard && playsLeft === 0 && (targeting?.kind !== 'discard' || targeting.need !== need)) {
       setTargeting({ kind: 'discard', need, selected: [], prompt: 'Discard down to 7' });
-    } else if (!mustDiscard && targeting?.kind === 'discard') {
+    } else if (targeting?.kind === 'discard' && !(mustDiscard && playsLeft === 0)) {
       setTargeting(null);
     }
   }, [mustDiscard, playsLeft, handKey, targeting?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -195,6 +217,31 @@ function Table() {
     return () => clearInterval(iv);
   }, [myTurn, playsLeft, canEndTurn, !!targeting, view?.turnNo, !!view?.pending]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const canUndo = !!(connected && myTurn && !view.pending && view.canUndo && (!targeting || targeting.kind === 'discard'));
+  function undo() {
+    if (!canUndo) return;
+    setArmedId(null);
+    setTargeting(null);
+    send({ type: 'undo' });
+  }
+
+  const hint = useHint(view, guided);
+  useKeys({
+    question: targeting && !['pay', 'discard'].includes(targeting.kind) ? targeting.kind : null,
+    onCancel() {
+      if (menuOpen) toggleMenu(false);
+      else if (targeting && !['pay', 'discard'].includes(targeting.kind)) setTargeting(null);
+      else setArmedId(null);
+    },
+    onBank(id) {
+      if (targeting || !handIds.includes(id) || cardById(id).kind === 'property') return;
+      if (whyNot) pushToast(whyNot); else bankCard(id);
+    },
+    onEnd() { if (canEndTurn && !targeting) requestEndTurn(); },
+    onUndo: undo,
+    onView: setViewCardId,
+  });
+
   if (!view || !me) return null;
 
   // Your own order, with cards drawn a moment ago at the end, so they can fly to their real place.
@@ -206,8 +253,6 @@ function Table() {
   const payAmount = targeting?.kind === 'pay' ? targeting.amount : 0;
   const payValid = targeting?.kind === 'pay' && (payTotal >= payAmount || paySelected.length === payable.length);
 
-  // Why a card can't be played right now, or nothing if it can.
-  const whyNot = !connected ? 'Not connected. Try again in a moment.' : view.pending ? 'An action is waiting to resolve' : !myTurn ? 'Not your turn' : playsLeft <= 0 ? 'No plays left this turn' : null;
   const canPlay = !whyNot;
   function valid(d) {
     if (draggingId) return canPlay && takesDrop(draggingId, d, view);
@@ -373,6 +418,9 @@ function Table() {
 
   // When it is yours to answer, the prompt above your hand already says so.
   const pendingText = view.pending && !resp ? statusFor(view) : null;
+  // Choosing where a card goes has its own line above the hand, which stands in for the hint.
+  const answering = !!resp || targeting?.kind === 'pay';
+  const hintText = quiet || dealing || (targeting && !answering) || (view.pending && !answering) || (armedId && armedId !== hint?.cardId) ? null : hint?.text;
   const stencilIds = [...new Set([...eventCardIds(view), ...handIds])];
   const stencils = (
     <div id="flight-stencils" aria-hidden="true">
@@ -382,8 +430,9 @@ function Table() {
   );
 
   const tools = (
-    <div className="ab-tools">
-      <button className="btn ghost icon" title="Sort your hand" aria-label="Sort your hand" disabled={handIds.length < 2 || targeting?.kind === 'pay'} onClick={() => { setHandOrder(sortHand(handIds)); sound('draw'); }}><Icon name="sort" size={19} /></button>
+    <div className={`ab-tools${canUndo ? ' undoable' : ''}`}>
+      {canUndo && <button className="btn secondary icon undo-btn" title="Take back your last move" aria-label="Take back your last move" onClick={undo}><Icon name="undo" size={19} /></button>}
+      <button className="btn ghost icon sort-btn" title="Sort your hand" aria-label="Sort your hand" disabled={handIds.length < 2 || targeting?.kind === 'pay'} onClick={() => { setHandOrder(sortHand(handIds)); sound('draw'); }}><Icon name="sort" size={19} /></button>
       <div className="menu-wrap">
         <button className="btn ghost icon" title="Settings" aria-label="Settings" onClick={() => toggleMenu()}><Icon name="settings" size={19} /></button>
         <AnimatePresence>
@@ -391,6 +440,8 @@ function Table() {
             <motion.div className="menu-pop" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
               <div className="section-label">Sound</div>
               <SoundSwitch />
+              <div className="section-label" style={{ marginTop: 10 }}>Speed</div>
+              <SpeedSwitch />
               <div className="section-label" style={{ marginTop: 10 }}>Table</div>
               <div className="theme-grid">
                 {Object.entries(tableThemes()).map(([key, t]) => (
@@ -405,6 +456,7 @@ function Table() {
               </div>
               <div className="menu-game">
                 <button className="btn ghost small" onClick={() => showHelp(true)}>How to play</button>
+                {guided && <button className="btn ghost small" onClick={() => { setGuided(false); toggleMenu(false); }}>Stop hints</button>}
                 <button className="btn ghost small" onClick={leave}>Leave game</button>
                 {myPid === hostId && !practice && <button className="btn danger small" onClick={endGame}>End game for everyone</button>}
               </div>
@@ -434,6 +486,7 @@ function Table() {
           onTap={handleHandTap}
           onReorder={setHandOrder}
           sendingIds={sent?.cards}
+          hintId={targeting ? null : hint?.cardId}
           awayId={picking ? targeting.cardId : null}
           describe={(id, el) => (canPlay ? dropWords(id, el && dropInfo(el, view), view) : null)}
           findDrop={(id, x, y) => (canPlay ? dropAt(id, x, y, view) : null)}
@@ -466,6 +519,9 @@ function Table() {
         onCancelArm={() => setArmedId(null)}
         tools={tools}
         sending={!!sent}
+        quiet={quiet}
+        hinting={!!hint}
+        hintEnd={!targeting && !!hint?.end}
         icons={icons}
       />
     </div>
@@ -483,7 +539,7 @@ function Table() {
     <div className={`screen game-screen${dealing ? ' dealing' : ''}`} onPointerDownCapture={onScreenPointerDown}>
       <div className="table-wrap">
         <AwayBar view={view} />
-        <AnimatePresence>{picking && <ColorPicker key={targeting.cardId} targeting={targeting} view={view} onPick={handleColor} />}</AnimatePresence>
+        <AnimatePresence>{picking && <ColorPicker key={targeting.cardId} targeting={targeting} view={view} onPick={handleColor} hinted={hint?.moved === targeting.cardId ? hint.color : null} />}</AnimatePresence>
         <TableBoard
           view={view}
           connectedMap={connectedMap}
@@ -496,8 +552,11 @@ function Table() {
           refuses={refuses}
           onView={setViewCardId}
           pendingText={pendingText}
+          quiet={quiet}
+          aims={hint?.aims}
         />
       </div>
+      {guided && <Coach text={hintText} />}
       {bottom}
       {overlays}
     </div>

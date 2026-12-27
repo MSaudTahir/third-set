@@ -752,6 +752,31 @@ function handleSkip(state, pid) {
   handleEndTurn(state, pid);
 }
 
+// --- undo ---------------------------------------------------------------------
+
+// Your last move can be taken back until your next one, if it touched nobody else's cards and showed
+// you nothing new.
+const UNDOABLE = new Set(['bank', 'property', 'move', 'house', 'hotel']);
+
+function rememberUndo(state, before, pid, msg) {
+  const { hand, bank, sets } = findPlayer(before, pid);
+  state.undo = { pid, type: msg.type, cardId: msg.cardId, playsLeft: before.playsLeft, had: structuredClone({ hand, bank, sets }) };
+}
+
+function handleUndo(state, pid) {
+  requireTurn(state, pid);
+  const { undo } = state;
+  if (undo?.pid !== pid) throw new Error('Nothing to take back');
+  const player = findPlayer(state, pid);
+  const zone = undo.type === 'bank' ? 'bank' : 'property';
+  Object.assign(player, undo.had);
+  state.playsLeft = undo.playsLeft;
+  const home = undo.type === 'move' ? { pid, zone: 'property', color: findStackWithCard(player, undo.cardId).color } : { pid, zone: 'hand' };
+  pushEvent(state, { type: 'undo', pid });
+  pushEvent(state, { type: 'cardsMoved', cardIds: [undo.cardId], from: { pid, zone }, to: home });
+  pushLog(state, `${player.name} took back ${cardName(state, undo.cardId)}.`, pid, 'info');
+}
+
 // --- main reducer -------------------------------------------------------------
 
 const HANDLERS = {
@@ -771,6 +796,7 @@ const HANDLERS = {
   discard: handleDiscard,
   leave: handleLeave,
   skip: handleSkip,
+  undo: handleUndo,
 };
 
 export function reduce(stateIn, pid, msg) {
@@ -780,12 +806,15 @@ export function reduce(stateIn, pid, msg) {
 
   if (msg.type === 'endTurn') {
     handleEndTurn(state, pid);
+    state.undo = null;
     return state;
   }
 
   const handler = HANDLERS[msg.type];
   if (!handler) throw new Error(`Unknown message type: ${msg.type}`);
   handler(state, pid, msg);
+  if (UNDOABLE.has(msg.type) && state.phase === 'playing') rememberUndo(state, stateIn, pid, msg);
+  else state.undo = null;
   return state;
 }
 

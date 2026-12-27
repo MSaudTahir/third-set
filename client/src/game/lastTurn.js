@@ -7,6 +7,7 @@ export function addMoves(moves, view) {
   const did = [];
   for (const ev of view.events || []) {
     if (ev.type === 'action' && ev.pid === pid) did.push(`${ACTION_NAMES[ev.action] || ev.action}${ev.targetId ? ` on ${nameOf(ev.targetId)}` : ''}`);
+    if (ev.type === 'cardsMoved' && ev.to.zone === 'hand') return moves[pid] ? { ...moves, [pid]: { ...moves[pid], did: moves[pid].did.slice(0, -1) } } : moves; // taken back
     if (ev.type !== 'cardsMoved' || ev.from.zone !== 'hand' || ev.from.pid !== pid) continue;
     const card = cardById(ev.cardIds[0]);
     if (ev.to.zone === 'bank') did.push(`banked ${money(card.value)}`);

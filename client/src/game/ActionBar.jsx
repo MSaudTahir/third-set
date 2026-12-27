@@ -45,7 +45,7 @@ function Status({ label, wide, note, tone = '', me, rules }) {
 export default function ActionBar({
   view, targeting, onCancel, onConfirm, onToggleDouble,
   resp, haveJSN, onJSN, onAccept, payTotal, payValid,
-  myTurn, canEndTurn, autoEnd, onEndTurn, playsLeft, endArmed, armed, onBank, onCancelArm, tools, icons, sending,
+  myTurn, canEndTurn, autoEnd, onEndTurn, playsLeft, endArmed, armed, onBank, onCancelArm, tools, icons, sending, quiet, hinting, hintEnd,
 }) {
   const me = view.players.find((p) => p.id === view.you);
   let body = null;
@@ -154,7 +154,7 @@ export default function ActionBar({
           rules={view.rules}
         />
         <button
-          className={`btn end-turn fixed${playsLeft === 0 && !endArmed ? ' urgent' : ''}${endArmed ? ' danger armed' : ''}${autoEnd !== null ? ' draining' : ''}`}
+          className={`btn end-turn fixed${playsLeft === 0 && !endArmed ? ' urgent' : ''}${endArmed ? ' danger armed' : ''}${hintEnd && !endArmed ? ' hinted' : ''}${autoEnd !== null ? ' draining' : ''}`}
           disabled={!canEndTurn}
           onClick={onEndTurn}
         >
@@ -171,6 +171,9 @@ export default function ActionBar({
       </>
     );
   }
+
+  // One thing is said at a time: not over a card being shown off, nor beside the guided game's hint.
+  if ((resp || targeting?.kind === 'pay') && (quiet || hinting)) hint = null;
 
   // Answers that need the whole strip on a phone: the log and settings step aside until it is settled.
   const crowded = targeting?.doubles?.length > 0 || (haveJSN && !!(resp || targeting?.kind === 'pay'));
@@ -191,7 +194,7 @@ export default function ActionBar({
           </motion.div>
         )}
       </AnimatePresence>
-    <div className={`action-dock${myTurn ? ' mine' : ''}${targeting || resp ? ' asking' : ''}${crowded ? ' crowded' : ''}`}>
+    <div className={`action-dock${myTurn ? ' mine' : ''}${targeting || resp ? ' asking' : ''}${crowded ? ' crowded' : ''}${targeting?.kind === 'discard' ? ' discarding' : ''}`}>
       <ReactButton view={view} icons={icons}><PlayRing icon={icons?.[view.you]} left={playsLeft} live={myTurn} sending={sending} /></ReactButton>
       <AnimatePresence mode="wait">
         <motion.div

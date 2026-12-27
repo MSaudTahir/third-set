@@ -20,3 +20,11 @@ test('a turn is told play by play, and the next one starts afresh', () => {
   assert.equal(addMoves(moves, view(2, [])), moves);
   assert.equal(addMoves(moves, view(4, [banked])).b.did.length, 1);
 });
+
+test('a move taken back is no longer told', () => {
+  const cash = buildDeck().find((id) => cardById(id).kind === 'money');
+  const view = (from, to) => ({ turn: 'b', turnNo: 2, you: 'a', players: [], events: [{ type: 'cardsMoved', cardIds: [cash], from: { pid: 'b', zone: from }, to: { pid: 'b', zone: to } }] });
+  const moves = addMoves({}, view('hand', 'bank'));
+  assert.equal(moves.b.did.length, 1);
+  assert.deepEqual(addMoves(moves, view('bank', 'hand')).b.did, []);
+});

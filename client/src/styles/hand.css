@@ -99,3 +99,25 @@ body.dragging-card { cursor: grabbing; }
 .hand-more.left { left: 4px; }
 .hand-more.right { right: 4px; }
 @media (max-width: 640px) { .hand-hint { font-size: 0.82rem; padding: 6px 12px; max-width: 94%; } }
+/* ---- keyboard: what the arrows are on ---- */
+.btn:focus-visible, .pick-tile:focus-visible, .seat-plate:focus-visible, .react-btn:focus-visible, .theme-swatch:focus-visible, .seg button:focus-visible { outline: 3px solid var(--gold-1); outline-offset: 3px; }
+.hand-slot:focus { outline: none; }
+.hand-slot:focus-visible .hand-lift { transform: translateY(-16px); }
+.hand-slot:focus-visible .card, .pay-card .card:focus-visible { outline: 4px solid var(--gold-1); outline-offset: 2px; }
+.hand-slot.armed:focus-visible .hand-lift { transform: translateY(-30px) scale(1.05); }
+.felt-stack.targetable:focus-visible, .c3.targetable:focus-visible { outline: 7px solid #fff; animation: none; }
+
+/* ---- the guided first game: what to do next, in a place of its own so nothing moves ---- */
+.coach { flex: none; height: 52px; display: flex; align-items: center; justify-content: center; }
+.coach p {
+  margin: 0; max-width: min(620px, 100%); padding: 5px 14px; border-radius: var(--radius-md); background: var(--paper); border: 2.5px solid var(--line);
+  color: #14192b; font-size: 0.9rem; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; animation: coachIn 0.24s var(--ease-out);
+}
+@keyframes coachIn { from { opacity: 0; transform: translateY(8px); } }
+.hand-slot.hinted .card { outline: 3px solid var(--gold-2); outline-offset: 2px; animation: tglow 1.2s ease-in-out infinite; }
+.c3.targetable.hinted { outline: 7px solid #fff; }
+.pick-tile.hinted { outline: 4px solid var(--gold-2); outline-offset: 2px; animation: tglow 1.2s ease-in-out infinite; }
+.btn.end-turn.hinted:not(:disabled) { animation: endpulse 1.1s ease-in-out infinite; }
+@media (max-height: 480px) and (min-width: 641px) { .coach { height: 32px; } .coach p { padding: 2px 12px; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+/* On a phone, taking back takes the place of sorting for as long as it is offered. */
+@media (max-width: 640px) { .ab-tools.undoable .sort-btn { display: none; } }

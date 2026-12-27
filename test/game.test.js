@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDeck, cardById } from '../shared/cards.js';
 import { createGame, reduce, stackFull } from '../server/game.js';
+import { viewFor } from '../server/view.js';
 
 function makePlayers(n) {
   return Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Player${i}` }));
@@ -453,4 +454,45 @@ test('running out of cards shuffles the pile back in, and says so', () => {
   const next = reduce(s, 'a', { type: 'endTurn' });
   assert.ok(next.events.some((e) => e.type === 'shuffle'));
   assert.deepEqual(everyCard(next), everyCard(s));
+});
+
+test('undo takes back a card that touched nobody else, until the next move', () => {
+  const game = () => { const s = createGame(makePlayers(2), 3); s.players[0].hand = ids((c) => c.kind === 'money').slice(0, 3).concat(ids((c) => c.kind === 'property' && !c.wild && c.colors[0] === 'brown'), ids((c) => c.action === 'birthday').slice(0, 1), ids((c) => c.action === 'house').slice(0, 1)); return s; };
+  const ids = (test) => buildDeck().filter((id) => test(cardById(id)));
+  const mine = ({ players, playsLeft }) => ({ ...players[0], playsLeft });
+  const s = game();
+  const [cash] = s.players[0].hand, street = s.players[0].hand[3], party = s.players[0].hand[5];
+
+  const banked = reduce(s, 'p0', { type: 'bank', cardId: cash });
+  assert.ok(viewFor(banked, 'p0').canUndo);
+  assert.ok(!viewFor(banked, 'p1').canUndo);
+  assert.throws(() => reduce(banked, 'p1', { type: 'undo' }), /Not your turn/);
+  const back = reduce(banked, 'p0', { type: 'undo' });
+  assert.deepEqual(mine(back), mine(s));
+  assert.deepEqual(back.events[1], { type: 'cardsMoved', cardIds: [cash], from: { pid: 'p0', zone: 'bank' }, to: { pid: 'p0', zone: 'hand' } });
+  assert.throws(() => reduce(back, 'p0', { type: 'undo' }), /Nothing to take back/);
+
+  // only the last move, and never one that others saw the effect of
+  const laid = reduce(banked, 'p0', { type: 'property', cardId: street, color: 'brown' });
+  assert.deepEqual(mine(reduce(laid, 'p0', { type: 'undo' })), mine(banked));
+  const asked = reduce(laid, 'p0', { type: 'birthday', cardId: party });
+  assert.throws(() => reduce(asked, 'p0', { type: 'undo' }), /pending/);
+  const paid = reduce(asked, 'p1', { type: 'respond', action: 'pay', cardIds: [] });
+  assert.throws(() => reduce(paid, 'p0', { type: 'undo' }), /Nothing to take back/);
+  const ended = reduce(banked, 'p0', { type: 'endTurn' });
+  assert.throws(() => reduce(ended, 'p0', { type: 'undo' }), /Not your turn/);
+});
+
+test('undoing a wild card that broke up a set puts its buildings back', () => {
+  const ids = (test) => buildDeck().filter((id) => test(cardById(id)));
+  const s = createGame(makePlayers(2), 3);
+  const wild = ids((c) => c.wild && c.colors?.includes?.('brown'))[0];
+  const cards = [ids((c) => c.kind === 'property' && !c.wild && c.colors[0] === 'brown')[0], wild];
+  s.players[0].sets = [{ color: 'brown', cards, house: ids((c) => c.action === 'house')[0], hotel: null }];
+  const moved = reduce(s, 'p0', { type: 'move', cardId: wild, color: 'lightblue' });
+  assert.equal(moved.players[0].bank.length, 1);
+  const back = reduce(moved, 'p0', { type: 'undo' });
+  assert.deepEqual(back.players[0].sets, s.players[0].sets);
+  assert.equal(back.players[0].bank.length, 0);
+  assert.equal(back.playsLeft, 3);
 });

@@ -75,6 +75,7 @@ export default function WinOverlay() {
   const winner = view?.players.find((p) => p.id === view.winner);
   const connected = useAppStore((s) => s.connected);
   const practice = useAppStore((s) => s.practice);
+  const guided = useAppStore((s) => s.guided);
   const again = useWaiting('rematch', 'restart');
   const canvasRef = useConfetti(!!winInfo);
 
@@ -99,6 +100,7 @@ export default function WinOverlay() {
             {winInfo.name} wins!
           </motion.h1>
           {winner && <div className="win-sets">{doneSets(winner).map((s, i) => <span key={i} style={{ background: COLORS[s.color].hex, color: inkOn(COLORS[s.color].hex) }}>{COLORS[s.color].name}</span>)}</div>}
+          {guided && <p className="hint">A full game takes three sets.</p>}
           {here > 1 && !practice && <FaceRow />}
           <div className="win-next">
             {myPid === hostId && here > 1 && <button className="btn big" disabled={!connected || again} onClick={() => send({ type: 'rematch' })}>{again && <Spinner />} Play again</button>}

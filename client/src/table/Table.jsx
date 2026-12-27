@@ -24,7 +24,7 @@ function useBox(ref) {
 
 // The table, seen from above: a mat for each player and a place for the piles, laid out by
 // layout.js and scaled to fill the screen. It can be zoomed and dragged for a closer look.
-export default function Table({ view, connectedMap, icons = {}, theme, targeting, dragCard, onTarget, valid, refuses, onView, pendingText }) {
+export default function Table({ view, connectedMap, icons = {}, theme, targeting, dragCard, onTarget, valid, refuses, onView, pendingText, quiet, aims }) {
   const sceneRef = useRef(null);
   const { w, h } = useBox(sceneRef);
   const me = view.players.find((p) => p.id === view.you);
@@ -173,6 +173,7 @@ export default function Table({ view, connectedMap, icons = {}, theme, targeting
               onTarget={onTarget}
               valid={valid}
               refuses={refuses}
+              aims={aims}
               onView={onView}
               onFocus={() => focusOn(i)}
             />
@@ -180,10 +181,10 @@ export default function Table({ view, connectedMap, icons = {}, theme, targeting
         </div>
       )}
 
-      {last && !pendingText && !targeting && (
+      {last?.did.length > 0 && !pendingText && !targeting && !quiet && (
         <div className="table-bubble" style={{ bottom: 12 }}><span><b>{ordered[focused].name}</b> {view.turn === ordered[focused].id ? 'this turn' : 'last turn'}: {last.did.join(', ')}</span></div>
       )}
-      {pendingText && layout && (
+      {pendingText && !quiet && layout && (
         <div className="table-bubble" style={{ top: clamp((piles.y + piles.h) * layout.scale - (layout.compact ? 40 : 52), 8, h - 60) }}><span>{pendingText}</span></div>
       )}
       {zoom > 1.01 && <button className="zbtn zoom-out" onClick={resetView} title="See the whole table" aria-label="See the whole table"><Icon name="reset" size={18} /></button>}

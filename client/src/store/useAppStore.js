@@ -87,6 +87,10 @@ export const useAppStore = create((set, get) => ({
   // Who you last practised against.
   rival: { count: Number(readPref('md-rivals', '1')), level: readPref('md-level', 'easy') },
   setRival: (r) => set((s) => { const rival = { ...s.rival, ...r }; writePref('md-rivals', rival.count); writePref('md-level', rival.level); return { rival }; }),
+  // Hints are on, in the first game against the computer. Remembered with that game across a reload.
+  guided: readPref('md-guide', '') === 'on' && !!readPref('md-practice', ''),
+  learned: readPref('md-guide', '') !== '',
+  setGuided: (on) => { if (on || get().guided) writePref('md-guide', on ? 'on' : 'done'); set((s) => ({ guided: on, learned: s.learned || on })); },
   helpOpen: false,
   menuOpen: false,
 

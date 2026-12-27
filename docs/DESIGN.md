@@ -1068,3 +1068,23 @@ settings, and the camera, are gone.
   `server/hub.js` itself (`net/practice.js`), keeps the room in localStorage, and drops it when you leave. Practice
   games count towards nobody's record.
 - Checks: `test/layout.test.js`, `test/bot.test.js`, `test/hub.test.js`, `checks/table-test.mjs`, `checks/practice-test.mjs`.
+
+## 31. Addendum: hints, undo, speed, keys, and one message at a time
+
+- **Messages.** `showOff` holds up the played card with its caption. If you have to pay, the amount is the large line and
+  the card's name the small one. `stageLeft()` in `flight.js` and the return value of `showTurn` say how long the table is
+  busy talking; `hush` in `GameScreen.jsx` keeps the waiting bubble, the prompt to pay and the hints away until then.
+- **Undo.** `undo` in `server/game.js` takes back your last bank, property, move, house or hotel, until your next move.
+  `state.undo` holds your own cards from before; it is private, so a player is sent only `canUndo`. Anything
+  that draws a card or asks another player for something clears it, and so does winning.
+- **Speed.** `ui/speed.js` keeps Normal or Fast in the browser. `paced(ms)` halves flights and pauses, and in a practice
+  game the computer's thinking (`pace` in `createHub`). A card you have to answer stays up half a second longer.
+- **Keyboard.** `ui/press.js` makes a card or set focusable and pressable; `game/useKeys.js` moves the focus through whatever
+  can be chosen now and handles B, E, U (or Ctrl/Cmd+Z), V and Esc. A question of your own takes the focus. One
+  from another player does not, so a stray Enter never answers for you.
+- **Guided first game.** `practise {guide: true}` deals a fixed game (`GUIDE` in `server/hub.js`): one easy opponent, two sets to
+  win. `game/guide.js` asks the hard computer player what it would do with your view and puts that into words, longer
+  the first time. The seed was picked by playing 15,000 deals this way: it brings up properties, banking, rent,
+  a refusal and paying within nine turns. A change to `brain.js`, `easy.js` or the deck order means picking again; the
+  test in `test/hub.test.js` says so. Newcomers see the button on the home screen, everybody in How to play.
+- `scripts/checks/guide-test.mjs` checks all of it by doing only what the screen lights up.

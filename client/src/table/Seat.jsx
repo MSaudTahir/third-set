@@ -1,6 +1,7 @@
 import { cardById, COLORS, money } from '../packs/active.js';
 import CardFace from '../cards/CardFace.jsx';
 import { isTouch, useLongPress } from '../ui/useLongPress.js';
+import { pressable } from '../ui/press.js';
 import Avatar from '../ui/Avatar.jsx';
 import Icon from '../ui/Icon.jsx';
 import { bankTotal } from './bank.js';
@@ -15,6 +16,7 @@ export function FeltCard({ id, style, className = '', onClick, onView, targetabl
       data-card-id={id}
       data-turn={turn}
       {...rest}
+      {...(targetable && pressable(cardById(id).name, onClick))}
       style={style}
       onClick={(e) => { if (lp.didLongPress()) return; onClick?.(e); }}
       onDoubleClick={isTouch() ? undefined : onView}
@@ -42,7 +44,7 @@ function Plate({ player, view, icon, colour, targetable, onClick }) {
 
 // One player's mat: who they are, a place for each set and a place for the bank. Yours carries the
 // drop zones, and has no name on it because your picture is in the bar below.
-export default function Seat({ player, view, mine, mat, px, icon, colour, away, slotColors = [], movable, onTarget, valid, refuses, onView, onFocus }) {
+export default function Seat({ player, view, mine, mat, px, icon, colour, away, slotColors = [], movable, onTarget, valid, refuses, aims = [], onView, onFocus }) {
   const { sets, bank, id: pid } = player;
   const { cols, ox, oy } = mat;
   const { tops, height } = lines(sets, cols, px);
@@ -93,6 +95,7 @@ export default function Seat({ player, view, mine, mat, px, icon, colour, away, 
               data-color={s.color}
               data-index={i}
               onClick={() => onTarget([setDesc])}
+              {...(valid(setDesc) && pressable(`${COLORS[s.color].name}, ${s.cards.length} of ${COLORS[s.color].size}`, () => onTarget([setDesc])))}
             >
               {s.cards.map((id, ci) => {
                 const cardDesc = { type: 'card', pid, cardId: id, zone: 'props', inFullSet: full, value: cardById(id).value };
@@ -105,6 +108,7 @@ export default function Seat({ player, view, mine, mat, px, icon, colour, away, 
                     data-drop={mine ? undefined : 'card'}
                     data-pid={pid}
                     targetable={valid(cardDesc) || canMove}
+                    className={aims.includes(id) ? 'hinted' : ''}
                     style={{ top: ci * step }}
                     onClick={(e) => { e.stopPropagation(); onTarget([cardDesc, setDesc]); }}
                     onView={() => onView(id)}
@@ -112,7 +116,7 @@ export default function Seat({ player, view, mine, mat, px, icon, colour, away, 
                 );
               })}
               {[s.house, s.hotel].filter(Boolean).map((id, bi) => (
-                <FeltCard key={id} id={id} className="building" style={{ top: (s.cards.length + bi) * step }} onClick={(e) => e.stopPropagation()} onView={() => onView(id)} />
+                <FeltCard key={id} id={id} className="building" style={{ top: (s.cards.length + bi) * step }} onView={() => onView(id)} />
               ))}
               {no && <div className="felt-no"><Icon name="ban" size={30} strokeWidth={3} />{no}</div>}
               <div className="felt-tag" style={{ top: tall }}>

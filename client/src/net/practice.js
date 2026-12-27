@@ -2,6 +2,7 @@
 // connection, so it starts at once and needs no internet. The table is kept in this browser after
 // every move, so a reload comes back to it.
 import { createHub } from '@server/hub.js';
+import { paced } from '../ui/speed.js';
 
 const KEY = 'md-practice';
 const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
@@ -9,6 +10,7 @@ const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch
 // `hear(raw)` gets each message as text, as if it came down a line.
 export function openTable(hear) {
   const hub = createHub({
+    pace: () => paced(1),
     save: (room) => { try { localStorage.setItem(KEY, JSON.stringify(room)); } catch { /* private window: it just won't survive a reload */ } },
     drop: () => localStorage.removeItem(KEY),
   });

@@ -6,6 +6,7 @@
 // how the table is laid out.
 import { ACTION_NAMES, COLORS, cardById, money } from '../packs/active.js';
 import { play as sound } from '../ui/sound.js';
+import { paced } from '../ui/speed.js';
 import { beam, bump, coins, confetti, curve, ring, settleIn, shake } from './effects.js';
 
 const ASPECT = 116 / 163; // a real card's width / height
@@ -239,7 +240,8 @@ function shadow(w, frames, { ms, delay }) {
 
 function fly(clone, src, dst, { delay = 0, hideEl = null, hidden = false, path = 'arc', i = 0, n = 1, shaded = true } = {}) {
   const w = Math.max(src.w, dst.w, 20) * (path === 'arc' ? 1 : 1.35); // drawn at its largest, so it stays sharp
-  const { ms, frames } = PATHS[path](src, dst, i, n);
+  const { ms: usual, frames } = PATHS[path](src, dst, i, n);
+  const ms = paced(usual);
   if (shaded && frames[0].up !== undefined) shadow(w, frames, { ms, delay });
   launch(clone, w, frames.map(({ x, y, w: size, a, offset, easing }) => ({ transform: at({ x, y, w: size, a }, w), ...(offset !== undefined && { offset }), ...(easing && { easing }) })),
     { duration: ms, delay, hideEl, hidden, turnMs: ms * 0.8, spin: { from: src.turn || 0, to: dst.turn || 0, at: ms * 0.25, ms: ms * 0.5 }, settles: shaded });
@@ -250,6 +252,8 @@ function fly(clone, src, dst, { delay = 0, hideEl = null, hidden = false, path =
 
 const BACKLOG = 2500; // past this much waiting, cards go straight to their places
 let stageFreeAt = 0; // when the card now being shown off starts moving to its place
+// How long until nothing is being shown off, so that nothing else is said meanwhile.
+export const stageLeft = () => Math.max(0, stageFreeAt - performance.now());
 
 function showOff(moves, { delay, mine, caption, dim, build, onStage }) {
   const box = document.querySelector('.table-scene')?.getBoundingClientRect();
@@ -257,10 +261,11 @@ function showOff(moves, { delay, mine, caption, dim, build, onStage }) {
   const w = Math.min(230, box.width * 0.46, box.height * 0.56 * ASPECT);
   const cx = box.left + box.width / 2;
   const cy = box.top + box.height * 0.46;
-  const rise = mine ? 320 : 420;
+  const rise = paced(mine ? 320 : 420);
   const busy = stageFreeAt - performance.now() > 1200;          // plays are queueing: keep up
-  const hold = (busy ? 180 : mine ? 380 : 900) * (dim && !mine ? 1.2 : 1);
-  const land = 440;
+  // Something you have to answer stays up long enough to read, at any speed.
+  const hold = paced((busy ? 180 : mine ? 380 : 900) * (dim && !mine ? 1.2 : 1)) + (caption?.big ? 500 : 0);
+  const land = paced(440);
   const duration = rise + hold + land;
   const spread = Math.min(w * 0.7, (box.width - w) / Math.max(1, moves.length - 1));
 
@@ -285,13 +290,14 @@ function showOff(moves, { delay, mine, caption, dim, build, onStage }) {
 
   const fade = (el, peak = 1) => {
     layer().prepend(el);
-    const ms = rise + hold + 160;
+    const ms = rise + hold + Math.min(160, land / 2); // gone by the time anything else may speak
     el.animate([{ opacity: 0 }, { opacity: peak, offset: rise / ms }, { opacity: peak, offset: (rise + hold) / ms }, { opacity: 0 }], { duration: ms, delay, fill: 'both' });
     later(() => el.remove(), delay + ms);
   };
   if (caption) {
     const el = div('stage-caption');
-    el.appendChild(div('', caption));
+    if (caption.big) el.appendChild(div('stage-owed', caption.big));
+    el.appendChild(div('', caption.text));
     el.style.cssText = `left:${box.left}px;width:${box.width}px;top:${cy + w / ASPECT / 2 + 16}px`;
     fade(el);
   }
@@ -327,9 +333,14 @@ function captionFor(play, ev, view) {
   const nameOf = (pid) => view.players.find((p) => p.id === pid)?.name;
   const who = nameOf(ev.from.pid);
   const card = cardById(ev.cardIds[0]);
-  if (play.kind === 'bank') return `${who} banked ${money(card.value)}`;
-  const target = play.targetId && (play.targetId === view.you ? ' on you' : ` on ${nameOf(play.targetId)}`);
-  return `${who} played ${card.action ? ACTION_NAMES[card.action] : card.name}${target || ''}`;
+  if (play.kind === 'bank') return { text: `${who} banked ${money(card.value)}` };
+  const played = `${who} played ${card.action ? ACTION_NAMES[card.action] : card.name}`;
+  const { pending } = view;
+  const owed = play.kind === 'action' && play.action !== 'jsn' && pending?.actor === ev.from.pid && pending.amount;
+  // What you have to pay comes first.
+  if (owed && pending.targets[view.you]) return { big: `You owe ${money(owed)}`, text: played };
+  const target = play.targetId ? (play.targetId === view.you ? ' on you' : ` on ${nameOf(play.targetId)}`) : '';
+  return { text: `${played}${target}${owed ? ` for ${money(owed)}` : ''}` };
 }
 
 // The first card of a set brings its stack with it, so the count does not appear before the card.
@@ -406,7 +417,7 @@ export function runFlights(view) {
   runGlides();
   const anchor = (key) => now.anchors.get(key) || prev.anchors.get(key);
   let delay = Math.max(0, stageFreeAt - performance.now());
-  const step = 70;
+  const step = paced(70);
   let trading = false;
 
   for (const ev of events) {
@@ -426,7 +437,7 @@ export function runFlights(view) {
       if (play && mine && delay > 250) {
         // Playing quickly: your own card never queues behind the last one's bow.
         for (const m of moves) fly(cloneCard(m.id), m.src, m.dst, { hideEl: m.hideEl });
-        done(500);
+        done(paced(500));
       } else if (play && delay <= BACKLOG) {
         const { next, landed } = showOff(moves, {
           delay, mine, caption: mine ? null : captionFor(play, ev, view), dim: play.kind === 'action',
@@ -437,7 +448,7 @@ export function runFlights(view) {
         delay = next;
       } else {
         const together = path === 'swap' || path === 'breaker';
-        const apart = together ? 0 : path === 'pay' ? 130 : step;
+        const apart = together ? 0 : path === 'pay' ? paced(130) : step;
         if (path === 'steal' || path === 'swap' || path === 'breaker') sound(path, delay);
         if (path === 'steal' || path === 'breaker') shake(plateOf(ev.from.pid), { delay });
         let ms = 0;
@@ -472,7 +483,7 @@ export function runFlights(view) {
           if (!dst) continue;
           fly(cloneCard(id, { back: true }), deck, dst, { delay, hideEl: real?.el, hidden: true });
           sound('draw', delay);
-          delay += 110;
+          delay += paced(110);
         }
       } else {
         const dst = anchor(`hand-${ev.pid}`) || anchor(`seat-${ev.pid}`);
@@ -481,7 +492,7 @@ export function runFlights(view) {
     }
   }
   dropped = null;
-  return events.some((e) => e.type === 'cardsMoved') ? delay + 480 : 0;
+  return events.some((e) => e.type === 'cardsMoved') ? delay + paced(480) : stageLeft();
 }
 
 // The opening deal: one card each, round the table, until every hand is full.
